@@ -52,7 +52,7 @@ $Requirements = if ($Dev) { "requirements-dev.txt" } else { "requirements.txt" }
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
 Write-Host "Verifying imports ..."
-& $VenvPython -c "import PySide6, bleak; print('PySide6', PySide6.__version__, '| bleak', bleak.__version__)"
+& $VenvPython -c "from importlib.metadata import version; import PySide6, bleak; print('PySide6', version('PySide6'), '| bleak', version('bleak'))"
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
 Write-Host ""
