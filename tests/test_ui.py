@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
+
 from hearttrace.domain import (
     ConnectionState,
     DiscoveredDevice,
@@ -12,6 +14,7 @@ from hearttrace.monitor import MonitorController
 from hearttrace.ui import theme
 from hearttrace.ui.dialogs import DeviceDialog
 from hearttrace.ui.main_window import MainWindow
+from hearttrace.ui.widgets import NumberStepper
 
 
 def test_main_window_navigation_and_demo_float(database, config, paths, qtbot):
@@ -128,6 +131,30 @@ def test_theme_switch_rebuilds_ui_and_persists(database, config, paths, qtbot):
     window._quitting = True
     window.float_window.close()
     window.close()
+
+
+def test_number_stepper_is_clear_and_stepwise(qtbot):
+    stepper = NumberStepper(100, 230, 190, " BPM")
+    qtbot.addWidget(stepper)
+    stepper.show()
+    assert stepper.value() == 190
+    assert stepper.plus_button.isEnabled()
+    assert stepper.minus_button.isEnabled()
+
+    values: list[int] = []
+    stepper.valueChanged.connect(values.append)
+    qtbot.mouseClick(stepper.plus_button, Qt.MouseButton.LeftButton)
+    assert stepper.value() == 191
+    qtbot.mouseClick(stepper.minus_button, Qt.MouseButton.LeftButton)
+    assert stepper.value() == 190
+    assert values[-2:] == [191, 190]
+
+    stepper.setValue(230)
+    assert not stepper.plus_button.isEnabled()
+    assert stepper.minus_button.isEnabled()
+    stepper.setValue(100)
+    assert stepper.plus_button.isEnabled()
+    assert not stepper.minus_button.isEnabled()
 
 
 def test_system_theme_follow_rebuilds_window(database, config, paths, qtbot, monkeypatch):
