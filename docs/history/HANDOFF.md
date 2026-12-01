@@ -1,6 +1,6 @@
 # 交接说明（Handoff）
 
-> 更新时间：2026-12-01 · 版本：1.1.0
+> 更新时间：2026-12-01 · 版本：1.1.1
 > 给接手开发/维护的人：先读完本页，再打开代码。
 
 ## 1. 一句话状态
@@ -33,7 +33,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 ```
 
 打包产物：`dist\HeartTrace\HeartTrace.exe`；
-发布包：`release\HeartTrace-v1.1.0-win64.zip`。
+发布包：`release\HeartTrace-v1.1.1-win64.zip`。
 
 ## 3. 已完成且自测通过
 
@@ -51,7 +51,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
   原生 Windows 标题栏跟随；主题偏好持久化
 - [x] 设备扫描按「心率设备 / 其它蓝牙设备」分组，普通设备默认收起、可展开
 - [x] 浮窗改为低不透明度灰色玻璃，并适配双主题；透明画布逐帧清理避免残影
-- [x] 52 项自动化测试、Ruff 检查、双主题 UI 截图脚本、诊断脚本
+- [x] 53 项自动化测试、Ruff 检查、双主题 UI 截图脚本、诊断脚本
+- [x] 最大心率设置改为清晰的自定义「− / +」数字步进器
 - [x] PyInstaller 便携版构建，并通过 UI 自动化实际触发扫描，确认 winrt/bleak
   打包依赖可加载（本机蓝牙适配器不可用，扫描返回预期错误）
 - [x] 用户实机截图确认 Xiaomi Watch S4 A076 的发现与蓝牙实时心率浮窗

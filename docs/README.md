@@ -21,7 +21,7 @@
 6. `ui/dialogs.py` 将扫描结果分成心率设备与可收起的普通蓝牙设备；
 7. `archive.py` 生成可长期保存的 ZIP；
 8. 所有路径/配置在 `paths.py`、`config.py`；
-9. 测试：`.\.venv\Scripts\python.exe -m pytest -q`（当前 52 项）。
+9. 测试：`.\.venv\Scripts\python.exe -m pytest -q`（当前 53 项）。
 
 ## 当前重要提醒
 

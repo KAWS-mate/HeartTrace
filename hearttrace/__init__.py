@@ -26,7 +26,7 @@ def _read_version() -> str:
     try:
         return version_file.read_text(encoding="utf-8").lstrip("\ufeff").strip()
     except OSError:
-        return "1.1.0"
+        return "1.1.1"
 
 
 APP_NAME = "心迹"

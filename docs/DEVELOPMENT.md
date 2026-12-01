@@ -66,8 +66,8 @@ python -m venv .venv
 ```
 
 测试自动设置 `QT_QPA_PLATFORM=offscreen`（见 `tests/conftest.py`），
-不依赖桌面。当前共有 52 项测试，覆盖协议、存储、归档、控制器、四页导航、
-浮窗、主题即时切换/跟随系统、设备分组收展和“蓝牙不可用”错误态；
+不依赖桌面。当前共有 53 项测试，覆盖协议、存储、归档、控制器、四页导航、
+浮窗、主题即时切换/跟随系统、设备分组收展、数字步进器和“蓝牙不可用”错误态；
 真实设备回归必须按 [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) 手工验证。
 
 ### CI
@@ -179,7 +179,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 4. 在真实手表 + 干净 Windows 用户配置下做连接/断线/重连/浮窗/归档验证；
 5. 创建 `release\HeartTrace-vX.Y.Z-win64.zip`；
 6. 记录变更到 `docs/history/DEVELOPMENT_LOG.md`；
-7. 如使用 Git，打 tag：`git tag -a v1.1.0 -m "HeartTrace v1.1.0"`。
+7. 如使用 Git，打 tag：`git tag -a v1.1.1 -m "HeartTrace v1.1.1"`。
 
 ## 10. 常见开发问题
 

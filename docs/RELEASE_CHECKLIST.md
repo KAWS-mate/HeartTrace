@@ -1,6 +1,6 @@
 # 发布检查清单
 
-每次发布前逐项勾选；当前版本 1.1.0 已完成 [x] 的自动化/演示验证项，
+每次发布前逐项勾选；当前版本 1.1.1 已完成 [x] 的自动化/演示验证项，
 真实手表断线重连、多品牌与干净虚拟机项仍需在具备条件时复核。
 
 ## 1. 版本与仓库
@@ -14,7 +14,7 @@
 
 ## 2. 质量门禁
 
-- [x] `.\.venv\Scripts\python.exe -m pytest -q` 全绿（当前 52 项）
+- [x] `.\.venv\Scripts\python.exe -m pytest -q` 全绿（当前 53 项）
 - [x] `.\.venv\Scripts\ruff.exe check hearttrace tests scripts main.py` 通过
 - [x] `.\.venv\Scripts\ruff.exe format --check hearttrace tests scripts main.py` 通过
 - [x] `python -m compileall hearttrace main.py` 无语法错误
@@ -34,6 +34,7 @@
 - [x] 关闭主窗留在托盘，托盘可恢复和退出
 - [x] 头部太阳/月亮按钮即时切换主题；重启后保持所选模式
 - [x] 设置页「跟随系统 / 浅色 / 深色」保存后立即切换；系统模式可响应主题变化
+- [x] 最大心率步进器的「− / +」按钮在深浅主题下均清晰可见，边界按钮正确禁用
 - [x] 扫描页心率设备置顶、其它蓝牙设备默认收起且可展开
 - [x] 浮窗双主题透明样式、拖动、双击打开主界面、关闭不中断记录
 
