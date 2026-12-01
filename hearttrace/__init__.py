@@ -24,9 +24,9 @@ def _read_version() -> str:
 
     version_file = Path(__file__).resolve().parent.parent / "VERSION"
     try:
-        return version_file.read_text(encoding="utf-8").strip()
+        return version_file.read_text(encoding="utf-8").lstrip("\ufeff").strip()
     except OSError:
-        return "1.0.0"
+        return "1.1.0"
 
 
 APP_NAME = "心迹"
