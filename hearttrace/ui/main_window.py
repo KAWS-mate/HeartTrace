@@ -244,12 +244,13 @@ class MainWindow(QMainWindow):
         layout.addStretch(1)
 
         quick_tip = QFrame()
-        quick_tip.setStyleSheet(
-            f"background: {theme.SURFACE}; border: 1px solid {theme.BORDER};border-radius: 12px;"
-        )
+        quick_tip.setObjectName("PrivacyTip")
+        # 使用统一的 soft 卡片样式，而不是设置无选择器的 stylesheet：
+        # 后者会作用到子 QLabel，产生难看的“框中框”。
+        quick_tip.setProperty("card", "soft")
         quick_layout = QVBoxLayout(quick_tip)
         quick_layout.setContentsMargins(12, 10, 12, 10)
-        quick_layout.setSpacing(5)
+        quick_layout.setSpacing(4)
         tip_header = QHBoxLayout()
         dot = QLabel()
         dot.setFixedSize(6, 6)
@@ -260,10 +261,9 @@ class MainWindow(QMainWindow):
         quick_layout.addLayout(tip_header)
         quick_layout.addWidget(
             label(
-                "心率数据只写入本机 SQLite，\n不会上传到任何服务器。",
-                color=theme.TEXT_MUTED,
+                "心率记录只保存在这台电脑\n不会上传到任何服务器。",
+                color=theme.TEXT_SECONDARY,
                 size=9,
-                wrap=True,
             )
         )
         layout.addWidget(quick_tip)

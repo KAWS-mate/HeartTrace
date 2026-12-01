@@ -49,7 +49,8 @@ class FloatingWindow(QWidget):
         self._zone_color = QColor(theme.CORAL)
         self._source_text = "等待数据"
         self.setWindowTitle("心迹 · 实时心率")
-        self.setFixedSize(274, 142)
+        # 比旧版更紧凑；布局/字体同步收紧，避免只裁窗口导致拥挤。
+        self.setFixedSize(244, 128)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
         self.setWindowFlags(self._flags())
@@ -70,64 +71,64 @@ class FloatingWindow(QWidget):
 
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 12, 14, 11)
-        layout.setSpacing(2)
+        layout.setContentsMargins(13, 9, 12, 8)
+        layout.setSpacing(1)
 
         header = QHBoxLayout()
-        header.setSpacing(6)
+        header.setSpacing(5)
         brand_icon = QLabel()
-        brand_icon.setPixmap(svg_like_icon("pulse", theme.CORAL, 14).pixmap(14, 14))
+        brand_icon.setPixmap(svg_like_icon("pulse", theme.CORAL, 12).pixmap(12, 12))
         header.addWidget(brand_icon)
         brand = QLabel("心迹 · 实时")
-        brand.setStyleSheet(f"color: {theme.FLOAT_MUTED}; font-size: 10px; font-weight: 600;")
+        brand.setStyleSheet(f"color: {theme.FLOAT_MUTED}; font-size: 9px; font-weight: 600;")
         header.addWidget(brand)
         header.addStretch(1)
         self.source_label = QLabel("等待数据")
-        self.source_label.setStyleSheet(f"color: {theme.FLOAT_DIM}; font-size: 9px;")
+        self.source_label.setStyleSheet(f"color: {theme.FLOAT_DIM}; font-size: 8px;")
         header.addWidget(self.source_label)
-        close = GraphicButton("close", "隐藏浮窗", self, size=22, color=theme.FLOAT_DIM)
+        close = GraphicButton("close", "隐藏浮窗", self, size=20, color=theme.FLOAT_DIM)
         close.clicked.connect(self._hide_by_user)
         header.addWidget(close)
         layout.addLayout(header)
 
         main = QHBoxLayout()
-        main.setSpacing(10)
-        self.heart = HeartGlyph(theme.CORAL, 40)
+        main.setSpacing(8)
+        self.heart = HeartGlyph(theme.CORAL, 34)
         main.addWidget(self.heart, 0, Qt.AlignmentFlag.AlignVCenter)
 
         value_box = QVBoxLayout()
         value_box.setSpacing(0)
         value_line = QHBoxLayout()
-        value_line.setSpacing(5)
+        value_line.setSpacing(4)
         self.bpm_label = QLabel("--")
         self.bpm_label.setStyleSheet(
-            f"color: {theme.FLOAT_TEXT}; font-size: 47px; font-weight: 700;"
+            f"color: {theme.FLOAT_TEXT}; font-size: 40px; font-weight: 700;"
         )
         unit = QLabel("BPM")
-        unit.setStyleSheet(f"color: {theme.FLOAT_MUTED}; font-size: 9px; font-weight: 600;")
-        unit.setContentsMargins(0, 0, 0, 11)
+        unit.setStyleSheet(f"color: {theme.FLOAT_MUTED}; font-size: 8px; font-weight: 600;")
+        unit.setContentsMargins(0, 0, 0, 9)
         value_line.addWidget(self.bpm_label, 0, Qt.AlignmentFlag.AlignBottom)
         value_line.addWidget(unit, 0, Qt.AlignmentFlag.AlignBottom)
         value_line.addStretch(1)
         value_box.addLayout(value_line)
         self.zone_label = QLabel("等待连接")
-        self.zone_label.setStyleSheet(f"color: {theme.FLOAT_DIM}; font-size: 10px;")
+        self.zone_label.setStyleSheet(f"color: {theme.FLOAT_DIM}; font-size: 9px;")
         value_box.addWidget(self.zone_label)
         main.addLayout(value_box, 1)
         layout.addLayout(main, 1)
 
         footer = QHBoxLayout()
-        footer.setSpacing(5)
+        footer.setSpacing(4)
         self.status_dot = QLabel()
-        self.status_dot.setFixedSize(5, 5)
+        self.status_dot.setFixedSize(4, 4)
         self.status_dot.setStyleSheet(f"background: {theme.FLOAT_DIM}; border-radius: 2px;")
         footer.addWidget(self.status_dot)
         self.status_label = QLabel("等待心率数据")
-        self.status_label.setStyleSheet(f"color: {theme.FLOAT_DIM}; font-size: 9px;")
+        self.status_label.setStyleSheet(f"color: {theme.FLOAT_DIM}; font-size: 8px;")
         footer.addWidget(self.status_label)
         footer.addStretch(1)
         self.range_label = QLabel("")
-        self.range_label.setStyleSheet(f"color: {theme.FLOAT_DIM}; font-size: 9px;")
+        self.range_label.setStyleSheet(f"color: {theme.FLOAT_DIM}; font-size: 8px;")
         footer.addWidget(self.range_label)
         layout.addLayout(footer)
 
@@ -139,7 +140,7 @@ class FloatingWindow(QWidget):
         self.bpm_label.setText(str(sample.bpm))
         self.heart.set_bpm(sample.bpm, zone_color)
         self.zone_label.setText(f"{zone.name}区间")
-        self.zone_label.setStyleSheet(f"color: {zone_color}; font-size: 10px; font-weight: 600;")
+        self.zone_label.setStyleSheet(f"color: {zone_color}; font-size: 9px; font-weight: 600;")
         self._recent_values.append(sample.bpm)
         if len(self._recent_values) >= 2:
             self.range_label.setText(f"{min(self._recent_values)}–{max(self._recent_values)}")
@@ -147,10 +148,10 @@ class FloatingWindow(QWidget):
         self.source_label.setText(self._source_text)
         self.source_label.setStyleSheet(
             f"color: {theme.AMBER if sample.source == 'demo' else theme.MINT};"
-            "font-size: 9px; font-weight: 600;"
+            "font-size: 8px; font-weight: 600;"
         )
         self.status_label.setText(f"{sample.timestamp.strftime('%H:%M:%S')} 更新 · 已记录")
-        self.status_label.setStyleSheet(f"color: {theme.FLOAT_DIM}; font-size: 9px;")
+        self.status_label.setStyleSheet(f"color: {theme.FLOAT_DIM}; font-size: 8px;")
         self.status_dot.setStyleSheet(f"background: {theme.MINT}; border-radius: 2px;")
         self.update()
 
@@ -166,13 +167,13 @@ class FloatingWindow(QWidget):
         }
         text, color = mapping.get(state_value, ("等待连接设备", theme.FLOAT_DIM))
         self.status_label.setText(text)
-        self.status_label.setStyleSheet(f"color: {theme.FLOAT_DIM}; font-size: 9px;")
+        self.status_label.setStyleSheet(f"color: {theme.FLOAT_DIM}; font-size: 8px;")
         self.status_dot.setStyleSheet(f"background: {color}; border-radius: 2px;")
         if state_value in ("idle", "disconnected"):
             self.bpm_label.setText("--")
             self.heart.set_bpm(None)
             self.zone_label.setText("未连接")
-            self.zone_label.setStyleSheet(f"color: {theme.FLOAT_DIM}; font-size: 10px;")
+            self.zone_label.setStyleSheet(f"color: {theme.FLOAT_DIM}; font-size: 9px;")
             self.source_label.setText("等待数据")
             self.range_label.setText("")
             self._recent_values.clear()
@@ -258,16 +259,18 @@ class FloatingWindow(QWidget):
         # 手绘软阴影（透明度很低，不破坏玻璃感）
         for index in range(3):
             shadow_rect = QRectF(
+                3 + index,
                 4 + index,
-                5 + index,
-                self.width() - 8 - index * 2,
-                self.height() - 9 - index * 2,
+                self.width() - 6 - index * 2,
+                self.height() - 8 - index * 2,
             )
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor(0, 0, 0, max(6, theme.FLOAT_SHADOW_ALPHA - index * 7)))
-            painter.drawRoundedRect(shadow_rect, 19, 19)
+            painter.setBrush(QColor(0, 0, 0, max(5, theme.FLOAT_SHADOW_ALPHA - index * 6)))
+            painter.drawRoundedRect(shadow_rect, 16, 16)
 
-        panel = QRectF(4, 4, self.width() - 8, self.height() - 9)
+        panel = QRectF(3, 3, self.width() - 6, self.height() - 7)
+        panel_path = QPainterPath()
+        panel_path.addRoundedRect(panel, 16, 16)
         gradient = QLinearGradient(panel.topLeft(), panel.bottomRight())
         top = theme.FLOAT_TOP_RGB
         bottom = theme.FLOAT_BOTTOM_RGB
@@ -277,30 +280,26 @@ class FloatingWindow(QWidget):
         border_rgb = theme.FLOAT_BORDER_RGB
         painter.setPen(QPen(QColor(*border_rgb, theme.FLOAT_BORDER_ALPHA), 1))
         painter.setBrush(gradient)
-        painter.drawRoundedRect(panel, 18, 18)
+        painter.drawRoundedRect(panel, 16, 16)
 
-        # 顶部一束极淡的区间色光晕
-        glow_color = QColor(self._zone_color)
-        glow_color.setAlpha(theme.FLOAT_GLOW_ALPHA)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(glow_color)
-        painter.drawEllipse(QRectF(self.width() - 120, -38, 120, 80))
-
-        # 背景微型心电图
+        # 微型心电图只在玻璃面板内部绘制。旧版的装饰光晕会溢出圆角，
+        # 这里直接移除，保持小窗边缘干净。
         if len(self._recent_values) >= 2:
             values = list(self._recent_values)[-40:]
             low, high = min(values), max(values)
             span = max(1, high - low)
             path = QPainterPath()
-            left = 18.0
-            usable = self.width() - 36
+            left = 15.0
+            usable = self.width() - 30
             for index, value in enumerate(values):
                 x = left + usable * index / (len(values) - 1)
-                y = panel.bottom() - 10 - ((value - low) / span) * 14
+                y = panel.bottom() - 9 - ((value - low) / span) * 11
                 if index == 0:
                     path.moveTo(x, y)
                 else:
                     path.lineTo(x, y)
+            painter.save()
+            painter.setClipPath(panel_path)
             pen = QPen(
                 QColor(
                     self._zone_color.red(),
@@ -308,11 +307,12 @@ class FloatingWindow(QWidget):
                     self._zone_color.blue(),
                     theme.FLOAT_MICRO_ALPHA,
                 ),
-                1.2,
+                1.0,
             )
             painter.setPen(pen)
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawPath(path)
+            painter.restore()
 
     # ------------------------------------------------------------------
     # 拖动与菜单
