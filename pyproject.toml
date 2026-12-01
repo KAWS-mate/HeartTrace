@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hearttrace"
+dynamic = ["version"]
+description = "心迹：通过 BLE 接收手表心率广播的 Windows 桌面工作站"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "HeartTrace contributors" }]
+keywords = ["heart-rate", "ble", "bluetooth", "pyside6", "health"]
+dependencies = [
+    "PySide6>=6.8,<6.11",
+    "bleak>=1.0,<2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8,<10",
+    "pytest-qt>=4.4,<5",
+    "ruff>=0.8,<1",
+    "pyinstaller>=6.11,<7",
+    "pillow>=10,<13",
+]
+
+[project.gui-scripts]
+hearttrace = "hearttrace.app:main"
+
+[tool.setuptools.dynamic]
+version = { file = ["VERSION"] }
+
+[tool.setuptools.packages.find]
+include = ["hearttrace*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+qt_api = "pyside6"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+exclude = [".venv", "build", "dist", "release", "__pycache__"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "SIM"]
+ignore = [
+    "E501",  # 由 formatter/人工控制长行，QSS 模板不适配自动换行
+    "SIM105", # contextlib.suppress 在 Qt 清理代码里未必更清晰
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["hearttrace"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*.py" = ["E402"]

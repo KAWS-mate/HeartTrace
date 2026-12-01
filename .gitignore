@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+release/
+.venv/
+venv/
+
+# 应用运行时数据（默认在 %LOCALAPPDATA%\HeartTrace，不在仓库内）
+data/
+*.db
+*.db-wal
+*.db-shm
+logs/
+archives/
+exports/
+config.json
+
+# 本地截图工作文件
+assets/screenshots/_*.png
+*.log
+
+# 编辑器/系统
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
