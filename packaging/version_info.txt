@@ -2,8 +2,8 @@
 # Keep this file in sync with VERSION when releasing a new build.
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 1, 1, 0),
-    prodvers=(1, 1, 1, 0),
+    filevers=(1, 1, 2, 0),
+    prodvers=(1, 1, 2, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -18,12 +18,12 @@ VSVersionInfo(
         [
           StringStruct(u'CompanyName', u'HeartTrace Studio'),
           StringStruct(u'FileDescription', u'心迹 · 心率广播工作站'),
-          StringStruct(u'FileVersion', u'1.1.1.0'),
+          StringStruct(u'FileVersion', u'1.1.2.0'),
           StringStruct(u'InternalName', u'HeartTrace'),
           StringStruct(u'LegalCopyright', u'Copyright (c) 2026 HeartTrace contributors'),
           StringStruct(u'OriginalFilename', u'HeartTrace.exe'),
           StringStruct(u'ProductName', u'心迹 HeartTrace'),
-          StringStruct(u'ProductVersion', u'1.1.1.0')
+          StringStruct(u'ProductVersion', u'1.1.2.0')
         ]
       )
     ]),

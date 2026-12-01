@@ -1,6 +1,6 @@
 # 交接说明（Handoff）
 
-> 更新时间：2026-12-01 · 版本：1.1.1
+> 更新时间：2026-12-01 · 版本：1.1.2
 > 给接手开发/维护的人：先读完本页，再打开代码。
 
 ## 1. 一句话状态
@@ -33,7 +33,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 ```
 
 打包产物：`dist\HeartTrace\HeartTrace.exe`；
-发布包：`release\HeartTrace-v1.1.1-win64.zip`。
+发布包：`release\HeartTrace-v1.1.2-win64.zip`。
 
 ## 3. 已完成且自测通过
 

@@ -6,7 +6,7 @@
 
 ### 便携版
 
-解压 `HeartTrace-v1.1.1-win64.zip`，双击 `HeartTrace\HeartTrace.exe`。
+解压 `HeartTrace-v1.1.2-win64.zip`，双击 `HeartTrace\HeartTrace.exe`。
 不需要管理员权限，也不会写注册表。想卸载时直接删除程序文件夹即可。
 
 ### 源码版

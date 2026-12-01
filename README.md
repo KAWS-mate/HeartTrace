@@ -77,7 +77,7 @@ Apple Watch、Garmin、Polar、COROS、华为、华米等品牌中支持
 
 ### 方式 A：便携版（推荐给普通使用者）
 
-1. 解压 `release/HeartTrace-v1.1.1-win64.zip`；
+1. 解压 `release/HeartTrace-v1.1.2-win64.zip`；
 2. 打开 `HeartTrace` 文件夹，双击 **`HeartTrace.exe`**；
 3. 首次打开若没有手表，可选择「试用演示」先体验；
 4. 正式使用：打开手表的“心率广播”，点击首屏 **「扫描并连接」**。
