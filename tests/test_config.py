@@ -12,6 +12,7 @@ def test_missing_config_uses_defaults(paths):
     assert store.settings.max_heart_rate == 190
     assert store.settings.chart_window_minutes == 60
     assert store.settings.floating_auto_show is True
+    assert store.settings.theme_mode == "system"
 
 
 def test_save_and_reload(tmp_path, paths):
@@ -20,6 +21,7 @@ def test_save_and_reload(tmp_path, paths):
     store.settings.preferred_device_address = "AA:BB"
     store.settings.max_heart_rate = 201
     store.settings.chart_window_minutes = 120
+    store.settings.theme_mode = "light"
     store.settings.floating_position = [100, 200]
     store.save()
 
@@ -27,6 +29,7 @@ def test_save_and_reload(tmp_path, paths):
     assert loaded.settings.preferred_device_name == "Watch"
     assert loaded.settings.max_heart_rate == 201
     assert loaded.settings.chart_window_minutes == 120
+    assert loaded.settings.theme_mode == "light"
     assert loaded.settings.floating_position == [100, 200]
     # 保存格式应为可读 JSON，而不是 pickle 等不可移植格式。
     payload = json.loads(paths.config.read_text(encoding="utf-8"))
@@ -53,8 +56,10 @@ def test_normalization_clamps_values():
     settings = AppSettings(
         max_heart_rate=999,
         chart_window_minutes=7,
+        theme_mode="neon",
         floating_position=["a", 2],
     ).normalized()
     assert settings.max_heart_rate == 230
     assert settings.chart_window_minutes == 60
+    assert settings.theme_mode == "system"
     assert settings.floating_position is None

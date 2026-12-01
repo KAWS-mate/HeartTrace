@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
-from hearttrace.domain import ConnectionState, HeartSample, now_local
+from hearttrace.domain import (
+    ConnectionState,
+    DiscoveredDevice,
+    HeartSample,
+    now_local,
+)
 from hearttrace.monitor import MonitorController
+from hearttrace.ui import theme
 from hearttrace.ui.dialogs import DeviceDialog
 from hearttrace.ui.main_window import MainWindow
 
@@ -58,3 +64,89 @@ def test_device_dialog_handles_bluetooth_unavailable(database, config, qtbot):
     assert dialog.progress.isVisible() is False
     dialog.close()
     controller.shutdown()
+
+
+def test_device_dialog_groups_and_collapses_other_devices(database, config, qtbot):
+    controller = MonitorController(database, config, enable_bluetooth=False)
+    controller.request_scan = lambda: None  # 类型：忽略自动扫描
+    dialog = DeviceDialog(controller, None)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    qtbot.wait(30)
+    dialog._on_devices(
+        [
+            DiscoveredDevice(
+                "AA:BB:CC:DD:EE:FF",
+                "Xiaomi Watch S4 A076",
+                -54,
+                True,
+                ("0000180d-0000-1000-8000-00805f9b34fb",),
+            ),
+            DiscoveredDevice("AA:BB:CC:DD:EE:02", "LAPTOP-DEMO-01", -71, False),
+            DiscoveredDevice("AA:BB:CC:DD:EE:04", "Demo Sensor", -75, False),
+        ]
+    )
+    qtbot.wait(30)
+    assert len(dialog._device_rows) == 3
+    assert len(dialog._other_rows) == 2
+    assert dialog._selected_row is not None
+    assert dialog._selected_row.device.display_name == "Xiaomi Watch S4 A076"
+    assert dialog.connect_button.isEnabled()
+    assert not dialog._other_rows[0].isVisible()
+    assert "其它蓝牙设备" in dialog.other_toggle.text()
+
+    dialog.other_toggle.setChecked(True)
+    qtbot.wait(30)
+    assert dialog._other_rows[0].isVisible()
+    assert dialog._other_rows[1].isVisible()
+    dialog.close()
+    controller.shutdown()
+
+
+def test_theme_switch_rebuilds_ui_and_persists(database, config, paths, qtbot):
+    config.settings.theme_mode = "dark"
+    controller = MonitorController(database, config, enable_bluetooth=False)
+    window = MainWindow(controller, database, config, paths, enable_tray=False)
+    qtbot.addWidget(window)
+    window.show()
+    qtbot.wait(150)
+    assert theme.current_theme() == "dark"
+
+    window._switch_page(3)
+    window.settings_page.theme_mode_control.set_current("light")
+    window.settings_page._save()
+    qtbot.wait(300)
+
+    assert config.settings.theme_mode == "light"
+    assert theme.current_theme() == "light"
+    assert window.stack.count() == 4
+    assert window.settings_page.theme_mode_control.current_value() == "light"
+    assert window.toast.parentWidget() is window.centralWidget()
+    assert "深色" in window.theme_button.toolTip()
+
+    window.shutdown()
+    window._quitting = True
+    window.float_window.close()
+    window.close()
+
+
+def test_system_theme_follow_rebuilds_window(database, config, paths, qtbot, monkeypatch):
+    config.settings.theme_mode = "dark"
+    controller = MonitorController(database, config, enable_bluetooth=False)
+    window = MainWindow(controller, database, config, paths, enable_tray=False)
+    qtbot.addWidget(window)
+    window.show()
+    qtbot.wait(120)
+    assert theme.current_theme() == "dark"
+
+    config.settings.theme_mode = "system"
+    monkeypatch.setattr(theme, "detect_system_theme", lambda: "light")
+    window._poll_system_theme()
+    qtbot.wait(250)
+    assert theme.current_theme() == "light"
+    assert window.stack.count() == 4
+
+    window.shutdown()
+    window._quitting = True
+    window.float_window.close()
+    window.close()
