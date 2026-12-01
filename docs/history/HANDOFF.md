@@ -1,14 +1,17 @@
 # 交接说明（Handoff）
 
-> 更新时间：2026-12-01 · 版本：1.0.0
+> 更新时间：2026-12-01 · 版本：1.1.0
 > 给接手开发/维护的人：先读完本页，再打开代码。
 
 ## 1. 一句话状态
 
 一个可运行的 Windows 桌面心率接收器已经完成：标准 BLE 心率广播 → 实时界面 →
-桌面浮窗 → SQLite 自动保存 → 分钟图表 → 历史 → 完整归档 → 便携版打包。
-**尚未完成的是“在真实手表上复核成功连接”**，因为交付此版本的电脑蓝牙适配器
-返回“设备未就绪”。
+桌面浮窗 → SQLite 自动保存 → 分钟图表 → 历史 → 完整归档 → 便携版打包，
+并新增深/浅/跟随系统主题、设备扫描分组和更透明的玻璃浮窗。
+
+用户实机截图已确认 **Xiaomi Watch S4 A076 能被发现、连接并驱动实时心率浮窗**。
+开发构建机自身的蓝牙适配器仍返回“设备未就绪”，因此还需要补做断线重连、
+多品牌与打包版的真机回归（见 P0）。
 
 ## 2. 立即可做的事
 
@@ -30,7 +33,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 ```
 
 打包产物：`dist\HeartTrace\HeartTrace.exe`；
-发布包：`release\HeartTrace-v1.0.0-win64.zip`。
+发布包：`release\HeartTrace-v1.1.0-win64.zip`。
 
 ## 3. 已完成且自测通过
 
@@ -44,22 +47,27 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 - [x] 历史筛选、会话详情、CSV 导出
 - [x] 归档 ZIP（一致性数据库快照 + CSV + manifest SHA-256 + 恢复说明）
 - [x] 设置持久化、托盘、演示模式、日志轮转
-- [x] 46 项自动化测试、Ruff 检查、UI 截图脚本、诊断脚本
+- [x] 深色/浅色/跟随系统主题，右上角快捷切换 + 设置页三段式配置；切换即时重建，
+  原生 Windows 标题栏跟随；主题偏好持久化
+- [x] 设备扫描按「心率设备 / 其它蓝牙设备」分组，普通设备默认收起、可展开
+- [x] 浮窗改为低不透明度灰色玻璃，并适配双主题；透明画布逐帧清理避免残影
+- [x] 52 项自动化测试、Ruff 检查、双主题 UI 截图脚本、诊断脚本
 - [x] PyInstaller 便携版构建，并通过 UI 自动化实际触发扫描，确认 winrt/bleak
   打包依赖可加载（本机蓝牙适配器不可用，扫描返回预期错误）
+- [x] 用户实机截图确认 Xiaomi Watch S4 A076 的发现与蓝牙实时心率浮窗
 
 ## 4. 最高优先级待办
 
-### P0：真实手表连接验证（必须）
+### P0：真实手表回归（高优先级）
 
-在至少两台支持标准心率广播的设备上验证：
+用户实机截图已确认 Xiaomi Watch S4 A076 能出现在扫描列表、连接并显示实时
+心率；仍需补测以下边界：
 
-1. 手表开启“心率广播”后能出现在扫描列表并显示「心率广播」徽标；
-2. 连接成功、浮窗出现、曲线在 1–2 分钟内出现；
-3. 戴着走动/运动时，BPM 与手表显示基本一致（允许几秒延迟）；
-4. 关闭手表蓝牙/走远，确认会话结束、状态“正在重连”，恢复后自动接上并开新会话；
-5. 断开后历史页有完整记录，归档可打开且样本时间正确；
-6. 在目标 Windows 机器上（最好干净用户配置）测试一次便携版。
+1. 关闭手表蓝牙/走远，确认会话结束、状态“正在重连”，恢复后自动接上并开新会话；
+2. 戴着走动/运动时，BPM 与手表显示基本一致（允许几秒延迟）；
+3. 断开后历史页有完整记录，归档可打开且样本时间正确；
+4. 第二品牌/型号的心率广播兼容性；
+5. 在目标 Windows 机器上（最好干净用户配置）用便携版再跑一次真实设备路径。
 
 若失败，优先看：
 `%LOCALAPPDATA%\HeartTrace\logs\hearttrace.log`、
@@ -70,6 +78,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 - 在一个**没有安装 Python** 的干净 Windows 10/11 虚拟机运行便携版，
   确认 winrt/bleak 原生依赖齐全；
 - 用真实手表跑一次打包版（源码能连不代表打包版能连）；
+- 检查深/浅主题在 125%/150% 缩放和双屏下的浮窗位置、原生标题栏颜色；
 - 若杀毒软件误报 PyInstaller 产物，可考虑代码签名或改用安装器。
 
 ### P2：产品增强（非阻塞）
@@ -91,9 +100,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 | 会话与来源切换 | `hearttrace/monitor.py` |
 | 归档格式 | `hearttrace/archive.py` + `tests/test_archive.py` |
 | 页面布局/文案 | `hearttrace/ui/*_page.py` |
-| 设计颜色/QSS | `hearttrace/ui/theme.py` |
+| 主题 palette / QSS / 系统检测 | `hearttrace/ui/theme.py` + `tests/test_theme.py` |
+| 主题切换重建 | `MainWindow._apply_theme_change()` / `_rebuild_ui_for_theme()` |
+| 设备扫描分组 | `hearttrace/ui/dialogs.py` + `tests/test_ui.py` |
 | 折线图 | `hearttrace/ui/chart.py` |
-| 浮窗 | `hearttrace/ui/floating.py` |
+| 浮窗透明度 | `FLOAT_*` palette tokens + `floating.py::paintEvent` |
 | 主窗口/托盘 | `hearttrace/ui/main_window.py` |
 | 打包 | `packaging/hearttrace.spec` + `scripts/build.ps1` |
 
@@ -112,10 +123,19 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 6. **归档要一致快照**：先 backup 再从快照导 CSV，避免采样过程中数据不一致。
 7. **用户数据不随包/仓库走**：默认 `%LOCALAPPDATA%\HeartTrace`。改路径通过
    `--data-dir` 或 `HEARTTRACE_DATA_DIR`。
+8. **主题重建会替换中央 QWidget**：重建前 `_disconnect_controller_signals()`，
+   新页面构建后重连；Toast 必须挂在中央根控件上，否则旧主题 Toast 会残留。
+   新增页面若直接连接控制器信号，请确认重建路径能安全断开。
+9. **新颜色 token 必须同时加入深/浅 palette**，QSS 中不要写死颜色，否则浅色
+   主题会局部失效。`theme.py` 使用动态 globals，Ruff F821 已用文件级 ignore
+   处理，不要误删。
+10. **浮窗透明**：`FLOAT_TOP_ALPHA` / `FLOAT_BOTTOM_ALPHA` 控制灰度玻璃的
+    不透明度；修改后同时检查深/浅主题和复杂桌面背景下的可读性。
 
 ## 7. 环境备注
 
 - 开发机 Python 3.12.10 x64；PySide6 6.10.3；bleak 1.1.1；Windows 11 26200。
+- 测试/截图环境 Qt colorScheme 为 Light；双主题均通过截图和自动化验证。
 - 项目 `.venv` 不纳入交付仓库（可由 setup 脚本重建）。
 - 打包版为 one-dir；不要用 `--onefile`，Windows BLE/winrt 原生依赖排查困难。
 - 如果接手环境没有蓝牙，所有测试仍可运行；请用演示模式验证 UI。

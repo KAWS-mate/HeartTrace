@@ -4,8 +4,16 @@
     .\\.venv\\Scripts\\python.exe scripts\\capture_screenshots.py
     .\\.venv\\Scripts\\python.exe scripts\\capture_screenshots.py --data-dir C:\\HeartTraceDemo
 
-脚本会写入**演示数据**后再截图，绝不会读写真实用户数据。默认使用临时目录，
-如果通过 ``--data-dir`` 指定目录，请自行确认该目录没有重要数据。
+脚本写入**演示数据**后再截图，不会读写真实用户数据。默认使用临时目录；
+如果通过 ``--data-dir`` 指定目录，该目录必须为空。
+
+输出：
+- 01-live.png（深色）、06-live-light.png（浅色）
+- 02-history.png、03-archive.png、04-settings.png
+- 07-scan-devices.png / 08-scan-expanded.png
+- 05-floating.png（深色玻璃浮窗叠加在主界面截图上）
+- 09-floating-light.png
+- 10/11-floating*-detail.png（浮窗透明度细节裁切）
 """
 
 from __future__ import annotations
@@ -23,18 +31,20 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QApplication
+from PIL import Image  # noqa: E402
+from PySide6.QtCore import QTimer  # noqa: E402
+from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from hearttrace.config import ConfigStore
-from hearttrace.domain import HeartSample, now_local
-from hearttrace.monitor import MonitorController
-from hearttrace.paths import DataPaths
-from hearttrace.storage import Database
-from hearttrace.ui import theme
-from hearttrace.ui.main_window import MainWindow
+from hearttrace.config import ConfigStore  # noqa: E402
+from hearttrace.domain import DiscoveredDevice, HeartSample, now_local  # noqa: E402
+from hearttrace.monitor import MonitorController  # noqa: E402
+from hearttrace.paths import DataPaths  # noqa: E402
+from hearttrace.storage import Database  # noqa: E402
+from hearttrace.ui import theme  # noqa: E402
+from hearttrace.ui.dialogs import DeviceDialog  # noqa: E402
+from hearttrace.ui.main_window import MainWindow  # noqa: E402
 
-OUTPUT_DIR = Path(__file__).resolve().parent.parent / "assets" / "screenshots"
+OUTPUT_DIR = ROOT / "assets" / "screenshots"
 
 
 def seed_history(database: Database) -> None:
@@ -66,7 +76,7 @@ def seed_history(database: Database) -> None:
             )
         database.end_session(session.id, start + timedelta(minutes=minutes))
 
-    # 今天早上的真实设备记录
+    # 今天早上的记录（真实蓝牙来源）
     start = now.replace(hour=8, minute=12, second=0)
     session = database.start_session("Amazfit GTR 4", "AA:BB:CC:DD:EE:01", "ble", start)
     for second in range(25 * 60):
@@ -83,30 +93,30 @@ def seed_history(database: Database) -> None:
 
 
 def seed_active_demo(controller: MonitorController, database: Database) -> HeartSample:
-    """直接在控制器中构造一次进行中的演示会话，并返回最新样本。"""
+    """构造一次进行中的演示会话，返回最后一条样本。"""
 
     now = now_local().replace(microsecond=0)
     controller.start_demo()
     controller._simulator.stop()
     controller._simulator._running = False
 
-    start = now - timedelta(minutes=38)
+    start = now - timedelta(minutes=30)
     session = database.start_session("演示心率带", "DEMO", "demo", start)
     controller._active_session = session
     controller.session_started.emit(session)
 
     random.seed(7)
     last: HeartSample | None = None
-    for second in range(38 * 60):
-        if second >= 35 * 60:
-            # 最后 3 分钟逐渐爬升，让截图停在一个有活力的区间。
-            progress = (second - 35 * 60) / (3 * 60)
-            bpm = round(100 + progress * 24 + random.uniform(-2, 2))
+    for second in range(30 * 60):
+        if second >= 25 * 60:
+            # 最后 5 分钟从 108 缓慢爬升到 124，截图上呈现有活力的尾段。
+            progress = (second - 25 * 60) / (5 * 60)
+            bpm = round(108 + progress * 16 + random.uniform(-1.4, 1.4))
         else:
             bpm = round(
-                96 + 26 * math.sin(second / 220) + 7 * math.sin(second / 24) + random.uniform(-2, 2)
+                96 + 24 * math.sin(second / 200) + 7 * math.sin(second / 24) + random.uniform(-2, 2)
             )
-        bpm = max(64, min(148, bpm))
+        bpm = max(64, min(132, bpm))
         last = HeartSample(
             timestamp=start + timedelta(seconds=second),
             bpm=bpm,
@@ -119,6 +129,25 @@ def seed_active_demo(controller: MonitorController, database: Database) -> Heart
     if last is None:
         raise RuntimeError("演示数据生成失败")
     return last
+
+
+def compose_float(background_path: Path, float_path: Path, output_path: Path) -> None:
+    """把带 alpha 的浮窗截图叠加在主界面截图上，展示真实透明效果。"""
+
+    background = Image.open(background_path).convert("RGBA")
+    overlay = Image.open(float_path).convert("RGBA")
+    x = background.width - overlay.width - 128
+    y = background.height - overlay.height - 98
+    background.alpha_composite(overlay, (x, y))
+    background.convert("RGB").save(output_path)
+
+
+def crop_float_detail(composite_path: Path, output_path: Path) -> None:
+    image = Image.open(composite_path)
+    # 截取浮窗及其下方图表/最近记录，便于文档中观察玻璃透明度。
+    left = max(0, image.width - 620)
+    top = max(0, image.height - 315)
+    image.crop((left, top, image.width, image.height)).save(output_path)
 
 
 def main() -> int:
@@ -146,55 +175,140 @@ def main() -> int:
     seed_history(database)
     config = ConfigStore.load(paths.config)
     config.settings.max_heart_rate = 190
+    config.settings.theme_mode = "dark"
+    config.save()
     controller = MonitorController(database, config, enable_bluetooth=False)
     app = QApplication(sys.argv[:1])
-    theme.apply_theme(app)
+    theme.apply_theme(app, "dark")
     window = MainWindow(controller, database, config, paths, enable_tray=False)
     window.resize(1380, 870)
     window.show()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     state: dict[str, object] = {}
+    raw_float_light = OUTPUT_DIR / "_float-raw-light.png"
+    raw_float_dark = OUTPUT_DIR / "_float-raw-dark.png"
 
-    def save_main(filename: str, continuation) -> None:
+    def save_main(filename: str) -> None:
         window.grab().save(str(OUTPUT_DIR / filename))
-        QTimer.singleShot(80, continuation)
 
-    def capture_live() -> None:
+    def capture_dark() -> None:
         state["latest"] = seed_active_demo(controller, database)
-        window.live_page._refresh_chart()
         window.live_page.refresh_all()
-        QTimer.singleShot(500, lambda: save_main("01-live.png", capture_history))
+        window._update_status(controller.state.value, controller.detail)
+        QTimer.singleShot(500, step_dark_main)
 
-    def capture_history() -> None:
+    def step_dark_main() -> None:
+        save_main("01-live.png")
+        config.settings.theme_mode = "light"
+        config.save()
+        window._apply_theme_change("light", show_toast=False)
+        QTimer.singleShot(600, step_light_main)
+
+    def step_light_main() -> None:
+        save_main("06-live-light.png")
         window._switch_page(1)
-        QTimer.singleShot(350, lambda: save_main("02-history.png", capture_archive))
+        QTimer.singleShot(350, step_history)
 
-    def capture_archive() -> None:
+    def step_history() -> None:
+        save_main("02-history.png")
         window._switch_page(2)
         try:
             window.archive_service.create_archive()
         except Exception as exc:  # noqa: BLE001
             print("创建归档失败:", exc)
         window.archive_page.refresh()
-        QTimer.singleShot(350, lambda: save_main("03-archive.png", capture_settings))
+        QTimer.singleShot(350, step_archive)
 
-    def capture_settings() -> None:
+    def step_archive() -> None:
+        save_main("03-archive.png")
         window._switch_page(3)
-        QTimer.singleShot(350, lambda: save_main("04-settings.png", capture_float))
+        QTimer.singleShot(350, step_settings)
 
-    def capture_float() -> None:
+    def step_settings() -> None:
+        save_main("04-settings.png")
+        open_scan_dialog()
+
+    def open_scan_dialog() -> None:
+        # 截图使用合成设备；禁止真实扫描。
+        controller.request_scan = lambda: None
+        state["dialog"] = DeviceDialog(controller, window)
+        dialog = state["dialog"]
+        assert isinstance(dialog, DeviceDialog)
+        dialog.show()
+
+        def fill() -> None:
+            dialog._on_devices(
+                [
+                    DiscoveredDevice(
+                        "AA:BB:CC:DD:EE:FF",
+                        "Xiaomi Watch S4 A076",
+                        -54,
+                        True,
+                        ("0000180d-0000-1000-8000-00805f9b34fb",),
+                    ),
+                    DiscoveredDevice("AA:BB:CC:DD:EE:02", "Demo Fitness Band", -45, False),
+                    DiscoveredDevice("AA:BB:CC:DD:EE:03", "LAPTOP-DEMO-01", -71, False),
+                    DiscoveredDevice("AA:BB:CC:DD:EE:04", "LAPTOP-DEMO-02", -75, False),
+                    DiscoveredDevice("AA:BB:CC:DD:EE:05", "Unknown BLE Device", -80, False),
+                ]
+            )
+            dialog._on_scan_state(False)
+            QTimer.singleShot(300, capture_scan_collapsed)
+
+        QTimer.singleShot(250, fill)
+
+    def capture_scan_collapsed() -> None:
+        dialog = state.get("dialog")
+        assert isinstance(dialog, DeviceDialog)
+        dialog.grab().save(str(OUTPUT_DIR / "07-scan-devices.png"))
+        dialog.other_toggle.setChecked(True)
+        QTimer.singleShot(300, capture_scan_expanded)
+
+    def capture_scan_expanded() -> None:
+        dialog = state.get("dialog")
+        assert isinstance(dialog, DeviceDialog)
+        dialog.grab().save(str(OUTPUT_DIR / "08-scan-expanded.png"))
+        dialog.close()
+        state.pop("dialog", None)
+        window._switch_page(0)
         window.float_window.show()
-        window.float_window.raise_()
+        QTimer.singleShot(300, capture_float_light)
+
+    def capture_float_light() -> None:
         latest = state.get("latest")
-        if isinstance(latest, HeartSample):
-            window.float_window.update_reading(latest, config.settings.max_heart_rate)
+        assert isinstance(latest, HeartSample)
+        window.float_window.update_reading(latest, config.settings.max_heart_rate)
+        window.float_window.grab().save(str(raw_float_light))
+        config.settings.theme_mode = "dark"
+        config.save()
+        window._apply_theme_change("dark", show_toast=False)
+        QTimer.singleShot(600, capture_float_dark)
 
-        def save_float() -> None:
-            window.float_window.grab().save(str(OUTPUT_DIR / "05-floating.png"))
-            finish()
+    def capture_float_dark() -> None:
+        latest = state.get("latest")
+        assert isinstance(latest, HeartSample)
+        window.float_window.show()
+        window.float_window.update_reading(latest, config.settings.max_heart_rate)
+        QTimer.singleShot(250, save_floats)
 
-        QTimer.singleShot(350, save_float)
+    def save_floats() -> None:
+        window.float_window.grab().save(str(raw_float_dark))
+        window.grab().save(str(OUTPUT_DIR / "01-live.png"))
+        compose_float(OUTPUT_DIR / "01-live.png", raw_float_dark, OUTPUT_DIR / "05-floating.png")
+        compose_float(
+            OUTPUT_DIR / "06-live-light.png",
+            raw_float_light,
+            OUTPUT_DIR / "09-floating-light.png",
+        )
+        crop_float_detail(OUTPUT_DIR / "05-floating.png", OUTPUT_DIR / "10-floating-detail.png")
+        crop_float_detail(
+            OUTPUT_DIR / "09-floating-light.png",
+            OUTPUT_DIR / "11-floating-light-detail.png",
+        )
+        for leftover in (raw_float_light, raw_float_dark):
+            leftover.unlink(missing_ok=True)
+        finish()
 
     def finish() -> None:
         print("截图写入:", OUTPUT_DIR)
@@ -204,7 +318,7 @@ def main() -> int:
         window.close()
         app.quit()
 
-    QTimer.singleShot(700, capture_live)
+    QTimer.singleShot(700, capture_dark)
     app.exec()
 
     if temp_dir:

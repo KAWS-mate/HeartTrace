@@ -66,8 +66,9 @@ python -m venv .venv
 ```
 
 测试自动设置 `QT_QPA_PLATFORM=offscreen`（见 `tests/conftest.py`），
-不依赖桌面。UI 测试覆盖四页导航、浮窗显示和“蓝牙不可用”的错误态；
-真实连接必须按 [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) 手工验证。
+不依赖桌面。当前共有 52 项测试，覆盖协议、存储、归档、控制器、四页导航、
+浮窗、主题即时切换/跟随系统、设备分组收展和“蓝牙不可用”错误态；
+真实设备回归必须按 [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) 手工验证。
 
 ### CI
 
@@ -112,16 +113,16 @@ python -m venv .venv
 
 ### 当前构建机的已知限制
 
-编写与打包此版本时，开发机蓝牙适配器（Intel Wireless Bluetooth）虽被系统识别，
-但 WinRT 扫描返回 `[WinError -2147020577] 设备未就绪`，因此**没有在真实手表上
-完成成功连接验证**。已验证：
+开发机蓝牙适配器（Intel Wireless Bluetooth）虽被系统识别，但 WinRT 扫描返回
+`[WinError -2147020577] 设备未就绪`。因此开发机上的自动化验证覆盖：
 
 - 扫描失败到 UI 的中文错误提示；
 - BLE 线程启动、排队、取消与关闭；
 - 协议解析、会话、断线与重连状态机的代码路径与单元测试；
 - 全部 UI、演示、历史、归档与打包程序运行。
 
-接手者应先完成真实设备复核，再发布到外部用户。
+用户提供的实机截图已显示 Xiaomi Watch S4 A076 被发现、连接并驱动浮窗；
+后续维护者仍应在自己的环境复核断线重连和打包版真机路径。
 
 ### 抓包/协议验证
 
@@ -138,9 +139,18 @@ python -m venv .venv
 .\.venv\Scripts\python.exe scripts\capture_screenshots.py
 ```
 
-脚本会生成 `assets/screenshots/01-live.png` 等文档截图，使用隔离的演示数据，
-不会触碰真实用户数据。截图脚本使用真正的 Qt 事件循环（而不是 `QTest.qWait`），
-因为后者在某些 Windows/Python 组合下会占用 GIL，导致 BLE QThread 延迟启动。
+脚本会生成深色/浅色实时页、历史、归档、设置、设备分组和浮窗透明细节等文档
+截图，使用隔离的演示数据，不会触碰真实用户数据。截图脚本使用真正的 Qt 事件
+循环（而不是 `QTest.qWait`），因为后者在某些 Windows/Python 组合下会占用 GIL，
+导致 BLE QThread 延迟启动。
+
+### 修改主题
+
+1. 颜色 token 同时添加到 `DARK_PALETTE` 与 `LIGHT_PALETTE`；
+2. QSS 或自绘控件统一通过 `theme.<TOKEN>` 读取，不要写死颜色；
+3. 控件若在 `__init__` 中缓存颜色，主题切换时会随界面重建自动刷新；
+4. 新增可点击行/动态控件时，注意刷新时先 `hide()` 再 `deleteLater()`，避免叠字；
+5. 运行 `tests/test_theme.py` 与 `tests/test_ui.py`，并重新生成双主题截图。
 
 ## 8. 打包
 
@@ -169,7 +179,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 4. 在真实手表 + 干净 Windows 用户配置下做连接/断线/重连/浮窗/归档验证；
 5. 创建 `release\HeartTrace-vX.Y.Z-win64.zip`；
 6. 记录变更到 `docs/history/DEVELOPMENT_LOG.md`；
-7. 如使用 Git，打 tag：`git tag -a v1.0.0 -m "HeartTrace v1.0.0"`。
+7. 如使用 Git，打 tag：`git tag -a v1.1.0 -m "HeartTrace v1.1.0"`。
 
 ## 10. 常见开发问题
 

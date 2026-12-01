@@ -147,9 +147,33 @@ GROUP BY minute_local
   渐变面积、最低~最高带、悬浮提示。选择自绘而非图表库的原因见
   [ADR-0001](decisions/0001-python-pyside6.md)。
 - 浮窗是 `Qt.Tool | FramelessWindowHint | WindowStaysOnTopHint` 的独立顶层窗口，
-  不占用任务栏、关闭不停止采集；位置持久化，并做离屏校验。
+  不占用任务栏、关闭不停止采集；位置持久化，并做离屏校验。背景是低不透明度
+  灰色玻璃，每帧先清空透明画布再绘制，防止残影。
 - 关闭主窗口的默认行为是隐藏到托盘（可设置关闭即退出），这与“长时间记录”
   的主场景一致。
+
+### 6.1 主题系统
+
+`ui/theme.py` 维护深/浅两套 palette。模块级颜色名通过 `_apply_palette()` 动态
+更新，使 `theme.SURFACE` 这类引用在自绘控件中也保持简洁。主题请求模式支持：
+
+- `system`：`QStyleHints.colorScheme()` 检测 Windows 应用主题，Unknown 时回退到
+  注册表 `AppsUseLightTheme`；每 4 秒轮询兜底；
+- `light` / `dark`：用户手动固定。
+
+主题变化采用“重建中央控件”的方式（`MainWindow._rebuild_ui_for_theme`），因为
+大量控件在构造时缓存了内联颜色。重建前会断开控制器订阅，随后由新页面重新连接，
+避免旧页面的 Python slot 在 C++ 控件已销毁后仍被触发；托盘与监控服务不重建。
+快捷的日/月按钮和设置页的「跟随系统 / 浅色 / 深色」都会持久化到
+`config.json` 的 `theme_mode`。Windows 标题栏通过
+`DwmSetWindowAttribute(DWMWA_USE_IMMERSIVE_DARK_MODE)` 同步。
+
+### 6.2 扫描结果分组
+
+`DeviceDialog` 把 `DiscoveredDevice.has_heart_rate_service` 为真的设备放在
+「心率设备」组，其余设备放入「其它蓝牙设备」组并默认隐藏。用户展开后仍可尝试
+连接普通设备，因为存在“连接后才发现心率特征”的边缘设备；连接后仍会校验
+0x2A37，避免误把普通设备当作心率源。
 
 ## 7. 归档格式与恢复
 
@@ -194,6 +218,7 @@ GROUP BY minute_local
 - 临时 SQLite 覆盖会话生命周期、查询、孤儿修复、备份。
 - 归档测试解压 ZIP 并重新计算每个文件的 SHA-256。
 - 控制器测试使用 `enable_bluetooth=False`，以确定样本驱动 demo 会话。
-- UI 冒烟测试使用 `QT_QPA_PLATFORM=offscreen`，验证四页导航、浮窗与无蓝牙扫描错误态。
-- 当前构建机没有可用的真实心率设备，因此**蓝牙成功连接路径**需在目标手表上按
-  发布清单复核；这是交接时必须优先确认的事项。
+- UI 冒烟测试使用 `QT_QPA_PLATFORM=offscreen`，验证四页导航、浮窗、主题实时切换、
+  设备分组收展与无蓝牙扫描错误态。
+- 用户实机截图已确认 Xiaomi Watch S4 A076 的发现与实时心率显示；开发构建机
+  蓝牙适配器仍不可用，因此断线重连和发布包的真机回归需按发布清单继续确认。
