@@ -188,6 +188,11 @@ def _draw(painter: QPainter, name: str, color: QColor) -> None:
         path.lineTo(QPointF(10.0, 17.2))
         path.lineTo(QPointF(19.2, 7.0))
         painter.drawPath(path)
+    elif name == "plus":
+        painter.drawLine(QPointF(12, 5.0), QPointF(12, 19.0))
+        painter.drawLine(QPointF(5.0, 12), QPointF(19.0, 12))
+    elif name == "minus":
+        painter.drawLine(QPointF(5.0, 12), QPointF(19.0, 12))
     elif name == "watch":
         painter.drawRoundedRect(QRectF(6.5, 6.5, 11, 11), 3.2, 3.2)
         painter.drawLine(QPointF(9.4, 2.7), QPointF(14.6, 2.7))

@@ -729,6 +729,55 @@ QPushButton#DeviceGroupHeader:hover {{
     background: {SURFACE_ALT};
     color: {TEXT};
 }}
+QFrame#NumberStepper {{
+    background: {BG_ELEVATED};
+    border: 1px solid {BORDER_STRONG};
+    border-radius: 9px;
+}}
+QFrame#NumberStepper:focus {{
+    border-color: {CORAL};
+}}
+QSpinBox#StepperSpinBox {{
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0 2px;
+    color: {TEXT};
+    font-size: 13px;
+    font-weight: 600;
+}}
+QSpinBox#StepperSpinBox:focus {{
+    border: none;
+}}
+QSpinBox#StepperSpinBox::up-button,
+QSpinBox#StepperSpinBox::down-button {{
+    width: 0;
+    height: 0;
+    border: none;
+    background: transparent;
+}}
+QPushButton#StepperButton {{
+    background: {SURFACE_ALT};
+    color: {TEXT_SECONDARY};
+    border: 1px solid {BORDER};
+    border-radius: 7px;
+    padding: 0;
+    min-width: 28px;
+    max-width: 28px;
+    min-height: 28px;
+    max-height: 28px;
+}}
+QPushButton#StepperButton:hover {{
+    background: {SURFACE_HOVER};
+    border: 1px solid {BORDER_STRONG};
+}}
+QPushButton#StepperButton:pressed {{
+    background: {SURFACE_SOFT};
+}}
+QPushButton#StepperButton:disabled {{
+    background: {SURFACE_SOFT};
+    border: 1px solid {BORDER};
+}}
 QFrame#DeviceRow {{
     background: {SURFACE_ALT};
     border: 1px solid {BORDER};

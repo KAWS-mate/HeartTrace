@@ -14,7 +14,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QScrollArea,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -27,6 +26,7 @@ from . import theme
 from .icons import svg_like_icon
 from .widgets import (
     Card,
+    NumberStepper,
     SegmentedControl,
     ToggleSwitch,
     divider,
@@ -168,11 +168,8 @@ class SettingsPage(QWidget):
         zone_header = QHBoxLayout()
         zone_header.addWidget(label("心率区间", object_name="CardTitle"))
         zone_header.addStretch(1)
-        zone_header.addWidget(label("最大心率", object_name="TinyMuted"))
-        self.max_hr_spin = QSpinBox()
-        self.max_hr_spin.setRange(100, 230)
-        self.max_hr_spin.setSuffix(" BPM")
-        self.max_hr_spin.setFixedWidth(98)
+        zone_header.addWidget(label("最大心率", color=theme.TEXT_SECONDARY, size=11, weight=500))
+        self.max_hr_spin = NumberStepper(100, 230, 190, " BPM")
         self.max_hr_spin.valueChanged.connect(self._update_zones)
         zone_header.addWidget(self.max_hr_spin)
         zone_card.body.addLayout(zone_header)

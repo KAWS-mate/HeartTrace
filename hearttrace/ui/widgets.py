@@ -31,6 +31,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QAbstractButton,
+    QAbstractSpinBox,
     QButtonGroup,
     QFrame,
     QGraphicsOpacityEffect,
@@ -38,6 +39,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QSizePolicy,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -498,6 +500,96 @@ class HeartOrb(QWidget):
         painter.setPen(QPen(theme.rgba(theme.TEXT, 30), 1))
         y = center.y() + radius - 12
         painter.drawLine(QPointF(center.x() - 14, y), QPointF(center.x() + 14, y))
+
+
+# ---------------------------------------------------------------------------
+# 数字步进器
+# ---------------------------------------------------------------------------
+class NumberStepper(QFrame):
+    """带独立减/加按钮的数字输入框。
+
+    原生 QSpinBox 的上下小箭头在浅色主题和部分 Windows 缩放下几乎不可见，
+    因此这里保留可键入的 QSpinBox，同时用两个 26px 的明确按钮替代小箭头。
+    按钮和数值共享同一个 QSS 容器，深浅主题都清晰可辨。
+    """
+
+    valueChanged = Signal(int)
+
+    def __init__(
+        self,
+        minimum: int,
+        maximum: int,
+        value: int,
+        suffix: str = " BPM",
+        parent: QWidget | None = None,
+    ):
+        super().__init__(parent)
+        self.setObjectName("NumberStepper")
+        self.setFixedHeight(38)
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(4, 3, 4, 3)
+        layout.setSpacing(2)
+
+        self.minus_button = self._step_button("minus", "减小最大心率", "减小")
+        self.minus_button.clicked.connect(self._decrease)
+        layout.addWidget(self.minus_button)
+
+        self.spin_box = QSpinBox()
+        self.spin_box.setObjectName("StepperSpinBox")
+        self.spin_box.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
+        self.spin_box.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.spin_box.setRange(minimum, maximum)
+        self.spin_box.setSuffix(suffix)
+        self.spin_box.setValue(value)
+        self.spin_box.setAccessibleName("最大心率数值")
+        self.spin_box.setFixedWidth(84)
+        self.spin_box.valueChanged.connect(self._on_value_changed)
+        layout.addWidget(self.spin_box)
+
+        self.plus_button = self._step_button("plus", "增大最大心率", "增大")
+        self.plus_button.clicked.connect(self._increase)
+        layout.addWidget(self.plus_button)
+
+        # 尺寸在样式应用后仍然固定，避免全局按钮 QSS 把按钮压扁。
+        for button in (self.minus_button, self.plus_button):
+            button.setFixedSize(28, 28)
+        self._sync_buttons()
+
+    def _step_button(self, icon_name: str, tooltip: str, label: str) -> QPushButton:
+        button = QPushButton()
+        button.setObjectName("StepperButton")
+        button.setIcon(svg_like_icon(icon_name, theme.TEXT_SECONDARY, 14))
+        button.setIconSize(QSize(14, 14))
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setToolTip(tooltip)
+        button.setAccessibleName(f"{label}最大心率")
+        return button
+
+    def _decrease(self) -> None:
+        self.spin_box.stepBy(-1)
+
+    def _increase(self) -> None:
+        self.spin_box.stepBy(1)
+
+    def _on_value_changed(self, value: int) -> None:
+        self._sync_buttons()
+        self.valueChanged.emit(value)
+
+    def _sync_buttons(self) -> None:
+        self.minus_button.setEnabled(self.spin_box.value() > self.spin_box.minimum())
+        self.plus_button.setEnabled(self.spin_box.value() < self.spin_box.maximum())
+
+    def value(self) -> int:
+        return self.spin_box.value()
+
+    def setValue(self, value: int) -> None:  # noqa: N802 - 对齐 QSpinBox API
+        self.spin_box.setValue(value)
+
+    def setRange(self, minimum: int, maximum: int) -> None:  # noqa: N802
+        self.spin_box.setRange(minimum, maximum)
+        self._sync_buttons()
 
 
 # ---------------------------------------------------------------------------
