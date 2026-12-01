@@ -6,7 +6,7 @@ import logging
 from datetime import date
 
 from PySide6.QtCore import QPoint, QSize, Qt, QTimer, QUrl
-from PySide6.QtGui import QAction, QCloseEvent, QDesktopServices
+from PySide6.QtGui import QAction, QCloseEvent, QDesktopServices, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
@@ -42,17 +42,21 @@ from .widgets import StatusPill, Toast, icon_button, label
 
 logger = logging.getLogger(__name__)
 
-_STATE_COLORS = {
-    ConnectionState.CONNECTED.value: theme.MINT,
-    ConnectionState.DEMO.value: theme.AMBER,
-    ConnectionState.CONNECTING.value: theme.AMBER,
-    ConnectionState.RECONNECTING.value: theme.AMBER,
-    ConnectionState.SCANNING.value: theme.BLUE,
-    ConnectionState.IDLE.value: theme.TEXT_MUTED,
-    ConnectionState.DISCONNECTED.value: theme.TEXT_MUTED,
-}
-
 _WEEKDAYS = "一二三四五六日"
+
+
+def _state_color(state: ConnectionState) -> str:
+    if state is ConnectionState.CONNECTED:
+        return theme.MINT
+    if state in (
+        ConnectionState.DEMO,
+        ConnectionState.CONNECTING,
+        ConnectionState.RECONNECTING,
+    ):
+        return theme.AMBER
+    if state is ConnectionState.SCANNING:
+        return theme.BLUE
+    return theme.TEXT_MUTED
 
 
 class MainWindow(QMainWindow):
@@ -79,12 +83,25 @@ class MainWindow(QMainWindow):
         self._float_user_hidden = False
         self._last_state = ConnectionState.IDLE.value
         self._last_error_toast = ""
+        self._last_sample: HeartSample | None = None
         self._device_dialog: DeviceDialog | None = None
         self.tray: QSystemTrayIcon | None = None
         self._tray_available = enable_tray and QSystemTrayIcon.isSystemTrayAvailable()
         self._error_toast_timer = QTimer(self)
         self._error_toast_timer.setSingleShot(True)
         self._error_toast_timer.setInterval(1200)
+        self._theme_mode_applied = self.config.settings.theme_mode
+        self._pending_system_theme: str | None = None
+        self._rebuild_in_progress = False
+        self._system_theme_timer = QTimer(self)
+        self._system_theme_timer.setInterval(4000)
+        self._system_theme_timer.timeout.connect(self._poll_system_theme)
+
+        app = QApplication.instance()
+        if app is not None:
+            # app.main() 已经应用；直接实例化 MainWindow 的测试/脚本也能得到正确主题。
+            theme.apply_theme(app, self.config.settings.theme_mode)
+            app.aboutToQuit.connect(self.shutdown)
 
         self.setWindowTitle(f"{APP_NAME} · 心率广播工作站  v{__version__}")
         self.setWindowIcon(app_icon())
@@ -94,13 +111,12 @@ class MainWindow(QMainWindow):
         self._build_ui()
         self._create_float_window()
         self._create_tray()
-        self._wire_signals()
+        self._wire_controller_signals()
+        self._wire_page_signals()
         self._switch_page(0, refresh=False)
         self._update_status(self.controller.state.value, self.controller.detail)
-
-        app = QApplication.instance()
-        if app is not None:
-            app.aboutToQuit.connect(self.shutdown)
+        self._update_theme_button()
+        self._setup_theme_watching()
 
         QTimer.singleShot(1600, self._auto_connect_if_needed)
 
@@ -133,6 +149,13 @@ class MainWindow(QMainWindow):
 
         self.header_status = StatusPill("未连接", theme.TEXT_MUTED)
         header.addWidget(self.header_status, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.theme_button = icon_button(
+            "sun" if theme.is_dark() else "moon",
+            "切换为浅色模式" if theme.is_dark() else "切换为深色模式",
+            button_size=34,
+        )
+        self.theme_button.clicked.connect(self._toggle_theme)
+        header.addWidget(self.theme_button, 0, Qt.AlignmentFlag.AlignVCenter)
         self.float_button = icon_button("float", "显示实时浮窗", button_size=34)
         self.float_button.clicked.connect(self._toggle_float)
         header.addWidget(self.float_button, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -155,7 +178,9 @@ class MainWindow(QMainWindow):
         main_layout.addWidget(self.stack, 1)
         root_layout.addWidget(main, 1)
 
-        self.toast = Toast(self)
+        # 必须是根容器的子控件：主题重建时随旧界面一起销毁，避免旧 Toast
+        # 以旧配色浮在新界面上（这是深色提示条在浅色界面上残留的原因）。
+        self.toast = Toast(root)
 
     def _scrollable(self, page: QWidget) -> QScrollArea:
         scroll = QScrollArea()
@@ -273,6 +298,8 @@ class MainWindow(QMainWindow):
     def _create_float_window(self) -> None:
         self.float_window = FloatingWindow(self.config.settings)
         self.float_window.update_state(self.controller.state.value, self.controller.detail)
+        if self._last_sample is not None:
+            self.float_window.update_reading(self._last_sample, self.config.settings.max_heart_rate)
         self.float_window.hide_requested.connect(self._on_float_hidden_by_user)
         self.float_window.show_main_requested.connect(self._restore_from_float)
         self.float_window.quit_requested.connect(self.quit_application)
@@ -304,12 +331,17 @@ class MainWindow(QMainWindow):
         tray.show()
         self.tray = tray
 
-    def _wire_signals(self) -> None:
+    def _wire_controller_signals(self) -> None:
+        """控制器信号只连接一次，主题重建不会重复订阅。"""
+
         self.controller.reading.connect(self._on_reading)
         self.controller.state_changed.connect(self._update_status)
         self.controller.session_started.connect(self._on_session_started)
         self.controller.session_ended.connect(self._on_session_ended)
         self.controller.error.connect(self._on_error)
+
+    def _wire_page_signals(self) -> None:
+        """连接当前页面实例；主题重建后必须重新调用。"""
 
         self.live_page.request_device_dialog.connect(self.open_device_dialog)
         self.live_page.request_history.connect(self._open_history)
@@ -385,8 +417,12 @@ class MainWindow(QMainWindow):
         finally:
             self._device_dialog = None
             dialog.deleteLater()
+            if self._pending_system_theme is not None:
+                self._pending_system_theme = None
+                QTimer.singleShot(0, self._poll_system_theme)
 
     def _on_reading(self, sample: HeartSample) -> None:
+        self._last_sample = sample
         self.float_window.update_reading(sample, self.config.settings.max_heart_rate)
         state = self.controller.state
         if (
@@ -394,6 +430,7 @@ class MainWindow(QMainWindow):
             and self.config.settings.floating_auto_show
             and not self._float_user_hidden
             and not self.float_window.isVisible()
+            and not self._rebuild_in_progress
         ):
             self._show_float()
         if self.tray is not None:
@@ -406,7 +443,7 @@ class MainWindow(QMainWindow):
             state = ConnectionState(state_value)
         except ValueError:
             state = ConnectionState.IDLE
-        color = _STATE_COLORS.get(state.value, theme.TEXT_MUTED)
+        color = _state_color(state)
         self.header_status.set_status(STATE_LABELS.get(state.value, "未连接"), color)
 
         # 从空闲进入新一轮连接时，允许浮窗再次自动出现。
@@ -418,7 +455,11 @@ class MainWindow(QMainWindow):
 
         self.float_window.update_state(state.value, detail)
         if state in (ConnectionState.CONNECTED, ConnectionState.DEMO):
-            if self.config.settings.floating_auto_show and not self._float_user_hidden:
+            if (
+                self.config.settings.floating_auto_show
+                and not self._float_user_hidden
+                and not self._rebuild_in_progress
+            ):
                 self._show_float()
         elif state in (ConnectionState.IDLE, ConnectionState.DISCONNECTED):
             if self.float_window.isVisible():
@@ -567,6 +608,8 @@ class MainWindow(QMainWindow):
         if self._shutdown_done:
             return
         self._shutdown_done = True
+        if hasattr(self, "_system_theme_timer"):
+            self._system_theme_timer.stop()
         try:
             self.controller.shutdown()
         except Exception:  # noqa: BLE001
@@ -577,9 +620,186 @@ class MainWindow(QMainWindow):
             logger.exception("关闭数据库时出错")
 
     # ------------------------------------------------------------------
+    # 主题
+    # ------------------------------------------------------------------
+    def _setup_theme_watching(self) -> None:
+        """监听 Windows 应用主题变化；轮询作为 Qt 信号的兜底。"""
+
+        app = QApplication.instance()
+        if app is not None:
+            try:
+                app.styleHints().colorSchemeChanged.connect(self._on_system_color_scheme_changed)
+            except Exception:  # noqa: BLE001 - 老版本 Qt 没有该信号
+                pass
+        self._sync_theme_polling()
+
+    def _sync_theme_polling(self) -> None:
+        if (
+            self.config.settings.theme_mode == "system"
+            and not self._quitting
+            and not self._system_theme_timer.isActive()
+        ):
+            self._system_theme_timer.start()
+        elif self.config.settings.theme_mode != "system":
+            self._system_theme_timer.stop()
+
+    def _on_system_color_scheme_changed(self, *_args: object) -> None:
+        if self.config.settings.theme_mode == "system":
+            QTimer.singleShot(120, self._poll_system_theme)
+
+    def _poll_system_theme(self) -> None:
+        if self._quitting or self.config.settings.theme_mode != "system":
+            return
+        detected = theme.detect_system_theme()
+        if detected == theme.current_theme():
+            return
+        if self._device_dialog is not None or QApplication.activeModalWidget() is not None:
+            self._pending_system_theme = detected
+            return
+        self._apply_system_theme(detected)
+
+    def _apply_system_theme(self, detected: str) -> None:
+        app = QApplication.instance()
+        if app is None:
+            return
+        theme.configure("system", system_theme=detected)
+        theme.apply_theme(app)
+        self._rebuild_ui_for_theme()
+        self._update_theme_button()
+        if self.isVisible() and not self.isMinimized():
+            target = "浅色" if theme.current_theme() == "light" else "深色"
+            self.toast.show_message(f"已跟随系统切换为{target}主题")
+
+    def _toggle_theme(self) -> None:
+        target = "light" if theme.is_dark() else "dark"
+        old_mode = self.config.settings.theme_mode
+        self.config.settings.theme_mode = target
+        try:
+            self.config.save()
+        except OSError as exc:
+            self.config.settings.theme_mode = old_mode
+            self._show_error_toast(f"主题设置保存失败：{exc}")
+            return
+        if theme.resolve_mode(target) != theme.current_theme():
+            self._apply_theme_change(target, show_toast=True)
+            return
+        app = QApplication.instance()
+        if app is not None:
+            theme.apply_theme(app, target)
+        self._theme_mode_applied = target
+        self._update_theme_button()
+        self._sync_theme_polling()
+        label = "浅色" if target == "light" else "深色"
+        self.toast.show_message(f"已切换为{label}主题")
+
+    def _apply_theme_change(self, mode: str, *, show_toast: bool) -> None:
+        """应用配置中的主题并重建中央界面。"""
+
+        app = QApplication.instance()
+        if app is None:
+            return
+        theme.apply_theme(app, mode)
+        self._theme_mode_applied = mode
+        self._rebuild_ui_for_theme()
+        self._update_theme_button()
+        self._sync_theme_polling()
+        if show_toast:
+            if mode == "system":
+                current = "浅色" if theme.current_theme() == "light" else "深色"
+                self.toast.show_message(f"已跟随系统主题（当前{current}）")
+            else:
+                current = "浅色" if mode == "light" else "深色"
+                self.toast.show_message(f"已切换为{current}主题")
+
+    def _update_theme_button(self) -> None:
+        if not hasattr(self, "theme_button"):
+            return
+        if theme.is_dark():
+            icon_name, hint = "sun", "浅色"
+        else:
+            icon_name, hint = "moon", "深色"
+        self.theme_button.setIcon(svg_like_icon(icon_name, theme.TEXT_SECONDARY, 18))
+        suffix = "（当前跟随系统）" if theme.current_mode() == "system" else ""
+        self.theme_button.setToolTip(f"切换为{hint}模式{suffix}")
+
+    def _rebuild_ui_for_theme(self) -> None:
+        """主题变化时重建中央控件，确保 QSS 与所有内联/自绘颜色一致。"""
+
+        if self._rebuild_in_progress:
+            return
+        self._rebuild_in_progress = True
+        current_page = self.stack.currentIndex() if hasattr(self, "stack") else 0
+        was_float_visible = (
+            self.float_window.isVisible() if hasattr(self, "float_window") else False
+        )
+        old_float = getattr(self, "float_window", None)
+        if old_float is not None:
+            old_float.hide()
+            old_float.close()
+            old_float.deleteLater()
+        old_central = self.takeCentralWidget()
+        if old_central is not None:
+            old_central.hide()
+
+        # 旧页面的 Python 对象可能比 C++ QWidget 活得更久（尤其被 signal 闭包持有）。
+        # 先断开控制器信号，防止已删除的 QListWidget 在会话结束时被旧 slot 访问。
+        self._disconnect_controller_signals()
+        try:
+            self._build_ui()
+            self._create_float_window()
+            self._wire_controller_signals()
+            self._wire_page_signals()
+            self._switch_page(current_page, refresh=False)
+            if self._last_sample is not None:
+                self.live_page._on_reading(self._last_sample)
+            self._update_status(self.controller.state.value, self.controller.detail)
+            if was_float_visible and not self._float_user_hidden:
+                self._show_float()
+            self._update_float_button()
+            self._update_theme_button()
+        finally:
+            if old_central is not None:
+                old_central.deleteLater()
+            self._rebuild_in_progress = False
+        QTimer.singleShot(0, lambda: theme.apply_native_titlebar(self))
+
+    def _disconnect_controller_signals(self) -> None:
+        """主题重建前断开所有控制器订阅，随后由新页面和主窗重新连接。"""
+
+        for signal in (
+            self.controller.reading,
+            self.controller.state_changed,
+            self.controller.session_started,
+            self.controller.session_ended,
+            self.controller.error,
+        ):
+            try:
+                signal.disconnect()
+            except RuntimeError:
+                # 尚未连接或仅剩的无参断开不再需要处理。
+                pass
+
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802
+        super().showEvent(event)
+        QTimer.singleShot(0, lambda: theme.apply_native_titlebar(self))
+
+    # ------------------------------------------------------------------
     # 设置
     # ------------------------------------------------------------------
     def _on_settings_saved(self) -> None:
+        requested = self.config.settings.theme_mode
+        target = theme.resolve_mode(requested)
+        if target != theme.current_theme():
+            self._apply_theme_change(requested, show_toast=True)
+            self.controller.apply_settings()
+            return
+        if requested != theme.current_mode():
+            app = QApplication.instance()
+            if app is not None:
+                theme.apply_theme(app, requested)
+            self._theme_mode_applied = requested
+            self._update_theme_button()
+            self._sync_theme_polling()
         self.live_page.apply_settings(self.config.settings)
         self.float_window.settings = self.config.settings
         self.float_window.set_always_on_top(self.config.settings.floating_always_on_top)

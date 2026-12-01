@@ -27,6 +27,7 @@ from . import theme
 from .icons import svg_like_icon
 from .widgets import (
     Card,
+    SegmentedControl,
     ToggleSwitch,
     divider,
     label,
@@ -66,9 +67,12 @@ class ZoneBar(QWidget):
             end = 1.0 if index == len(HEART_ZONES) - 1 else min(upper, 1.0)
             x1 = lower * width
             x2 = end * width
-            painter.fillRect(QRectF(x1, y, x2 - x1 + 0.8, height), QColor(zone.color))
+            painter.fillRect(
+                QRectF(x1, y, x2 - x1 + 0.8, height),
+                QColor(theme.zone_color(zone.key)),
+            )
         painter.setClipping(False)
-        painter.setPen(QColor(255, 255, 255, 18))
+        painter.setPen(theme.rgba(theme.TEXT, 18))
         painter.drawRoundedRect(QRectF(0.5, y + 0.5, width - 1, height - 1), 4, 4)
 
 
@@ -181,7 +185,7 @@ class SettingsPage(QWidget):
         for index, zone in enumerate(HEART_ZONES):
             dot = QLabel()
             dot.setFixedSize(6, 6)
-            dot.setStyleSheet(f"background: {zone.color}; border-radius: 3px;")
+            dot.setStyleSheet(f"background: {theme.zone_color(zone.key)}; border-radius: 3px;")
             name = label(zone.name, color=theme.TEXT_SECONDARY, size=10)
             value = label("", color=theme.TEXT_MUTED, size=10)
             row = QHBoxLayout()
@@ -207,6 +211,22 @@ class SettingsPage(QWidget):
         # ---------------- 显示与浮窗 ----------------
         display_card = Card(margins=(20, 17, 20, 17), spacing=10)
         display_card.body.addWidget(label("显示与浮窗", object_name="CardTitle"))
+        self.theme_mode_control = SegmentedControl(
+            (
+                ("system", "跟随系统"),
+                ("light", "浅色"),
+                ("dark", "深色"),
+            ),
+            current=self.config.settings.theme_mode,
+        )
+        display_card.body.addWidget(
+            self._setting_row(
+                "外观主题",
+                "随 Windows 自动切换，或固定主题",
+                self.theme_mode_control,
+            )
+        )
+        display_card.body.addWidget(divider())
         self.chart_window_combo = QComboBox()
         for value in VALID_CHART_WINDOWS:
             self.chart_window_combo.addItem(f"最近 {value} 分钟", value)
@@ -347,6 +367,7 @@ class SettingsPage(QWidget):
         )
         self.forget_button.setVisible(bool(address))
         self.auto_reconnect_toggle.setChecked(settings.auto_reconnect)
+        self.theme_mode_control.set_current(settings.theme_mode)
         self.chart_window_combo.setCurrentIndex(
             max(0, self.chart_window_combo.findData(settings.chart_window_minutes))
         )
@@ -381,6 +402,7 @@ class SettingsPage(QWidget):
             preferred_device_name=self.config.settings.preferred_device_name,
         )
         self.auto_reconnect_toggle.setChecked(defaults.auto_reconnect)
+        self.theme_mode_control.set_current(defaults.theme_mode)
         self.chart_window_combo.setCurrentIndex(
             max(0, self.chart_window_combo.findData(defaults.chart_window_minutes))
         )
@@ -393,6 +415,7 @@ class SettingsPage(QWidget):
     def _save(self) -> None:
         settings = self.config.settings
         settings.auto_reconnect = self.auto_reconnect_toggle.isChecked()
+        settings.theme_mode = self.theme_mode_control.current_value() or "system"
         settings.chart_window_minutes = int(self.chart_window_combo.currentData() or 60)
         settings.floating_auto_show = self.float_auto_toggle.isChecked()
         settings.floating_always_on_top = self.float_top_toggle.isChecked()

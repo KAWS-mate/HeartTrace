@@ -168,6 +168,16 @@ def _draw(painter: QPainter, name: str, color: QColor) -> None:
         path.lineTo(QPointF(16.2, 12.0))
         path.lineTo(QPointF(9.5, 18.5))
         painter.drawPath(path)
+    elif name == "chevron_down":
+        path = QPainterPath(QPointF(5.5, 9.5))
+        path.lineTo(QPointF(12.0, 16.2))
+        path.lineTo(QPointF(18.5, 9.5))
+        painter.drawPath(path)
+    elif name == "chevron_up":
+        path = QPainterPath(QPointF(5.5, 14.5))
+        path.lineTo(QPointF(12.0, 7.8))
+        path.lineTo(QPointF(18.5, 14.5))
+        painter.drawPath(path)
     elif name == "chevron_left":
         path = QPainterPath(QPointF(14.5, 5.5))
         path.lineTo(QPointF(7.8, 12.0))
@@ -224,6 +234,23 @@ def _draw(painter: QPainter, name: str, color: QColor) -> None:
     elif name == "menu":
         for y in (7, 12, 17):
             painter.drawLine(QPointF(4.5, y), QPointF(19.5, y))
+    elif name == "sun":
+        painter.drawEllipse(QPointF(12, 12), 4.2, 4.2)
+        for angle in range(0, 360, 45):
+            painter.save()
+            painter.translate(12, 12)
+            painter.rotate(angle)
+            painter.drawLine(QPointF(7.6, 0), QPointF(10.0, 0))
+            painter.restore()
+    elif name == "moon":
+        outer = QPainterPath()
+        outer.addEllipse(QRectF(4.2, 3.2, 15.2, 17.6))
+        cutout = QPainterPath()
+        cutout.addEllipse(QRectF(9.8, 1.2, 15.5, 16.4))
+        crescent = outer.subtracted(cutout)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(color)
+        painter.drawPath(crescent)
     else:
         # 未知图标画一个中性圆点，避免静默空白。
         painter.setBrush(color)

@@ -118,13 +118,13 @@ def icon_button(
     icon_name: str,
     tooltip: str,
     *,
-    color: str = theme.TEXT_SECONDARY,
+    color: str | None = None,
     size: int = 18,
     button_size: int = 34,
 ) -> QPushButton:
     button = QPushButton()
     button.setObjectName("IconButton")
-    button.setIcon(svg_like_icon(icon_name, color, size))
+    button.setIcon(svg_like_icon(icon_name, color or theme.TEXT_SECONDARY, size))
     button.setIconSize(QSize(size, size))
     button.setFixedSize(button_size, button_size)
     button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -145,7 +145,7 @@ def primary_button(icon_name: str | None, text: str) -> QPushButton:
     button = QPushButton(text)
     button.setObjectName("PrimaryButton")
     if icon_name:
-        button.setIcon(svg_like_icon(icon_name, "#1B0A0D", 16))
+        button.setIcon(svg_like_icon(icon_name, theme.ON_ACCENT, 16))
         button.setIconSize(QSize(16, 16))
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     return button
@@ -157,20 +157,20 @@ class Badge(QLabel):
     def __init__(
         self,
         text: str,
-        color: str = theme.TEXT_SECONDARY,
-        background: str = theme.SURFACE_SOFT,
+        color: str | None = None,
+        background: str | None = None,
         parent: QWidget | None = None,
     ):
         super().__init__(text, parent)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setFixedHeight(22)
-        self._apply(color, background)
+        self._apply(color or theme.TEXT_SECONDARY, background or theme.SURFACE_SOFT)
 
     def _apply(self, color: str, background: str) -> None:
         self.setStyleSheet(
             "QLabel {"
             f"color: {color}; background: {background};"
-            "border: 1px solid rgba(255,255,255,0.045);"
+            f"border: 1px solid {theme.WEAK_BORDER};"
             "border-radius: 6px; padding: 0 8px; font-size: 10px; font-weight: 600;"
             "}"
         )
@@ -224,11 +224,14 @@ class StatusPill(QWidget):
     """彩色圆点 + 文本的在线状态胶囊。"""
 
     def __init__(
-        self, text: str = "未连接", color: str = theme.TEXT_MUTED, parent: QWidget | None = None
+        self,
+        text: str = "未连接",
+        color: str | None = None,
+        parent: QWidget | None = None,
     ):
         super().__init__(parent)
         self._text = text
-        self._color = QColor(color)
+        self._color = QColor(color or theme.TEXT_MUTED)
         self.setFixedHeight(28)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self._update_width()
@@ -283,12 +286,12 @@ class HeartGlyph(QWidget):
 
     def __init__(
         self,
-        color: str = theme.CORAL,
+        color: str | None = None,
         size: int = 42,
         parent: QWidget | None = None,
     ):
         super().__init__(parent)
-        self._color = QColor(color)
+        self._color = QColor(color or theme.CORAL)
         self._scale = 1.0
         self._bpm = 0
         self.setFixedSize(size, size)
@@ -468,9 +471,9 @@ class HeartOrb(QWidget):
 
         inner_radius = radius - 20
         inner = QRadialGradient(center, inner_radius)
-        inner.setColorAt(0.0, QColor("#1C2733"))
-        inner.setColorAt(1.0, QColor("#101820"))
-        painter.setPen(QPen(QColor(255, 255, 255, 12), 1))
+        inner.setColorAt(0.0, QColor(theme.ORB_CENTER))
+        inner.setColorAt(1.0, QColor(theme.ORB_EDGE))
+        painter.setPen(QPen(theme.rgba(theme.TEXT, 20), 1))
         painter.setBrush(inner)
         painter.drawEllipse(center, inner_radius, inner_radius)
 
@@ -484,15 +487,15 @@ class HeartOrb(QWidget):
             heart_gradient.setColorAt(0.0, self._color.lighter(130))
             heart_gradient.setColorAt(1.0, self._color.darker(112))
         else:
-            heart_gradient.setColorAt(0.0, QColor("#3A4756"))
-            heart_gradient.setColorAt(1.0, QColor("#26313E"))
+            heart_gradient.setColorAt(0.0, QColor(theme.ORB_IDLE_TOP))
+            heart_gradient.setColorAt(1.0, QColor(theme.ORB_IDLE_BOTTOM))
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(heart_gradient)
         painter.drawPath(path)
         painter.restore()
 
         # 心形下方的小短线，增加仪表感。
-        painter.setPen(QPen(QColor(255, 255, 255, 30), 1))
+        painter.setPen(QPen(theme.rgba(theme.TEXT, 30), 1))
         y = center.y() + radius - 12
         painter.drawLine(QPointF(center.x() - 14, y), QPointF(center.x() + 14, y))
 
@@ -545,7 +548,7 @@ class ToggleSwitch(QAbstractButton):
         knob_x = 4 + self._position * (self.width() - 24 - 4)
         knob = QRectF(knob_x, 4, 16, 16)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor("#FFFFFF") if self.isChecked() else QColor("#8394A5"))
+        painter.setBrush(QColor(theme.WHITE) if self.isChecked() else QColor(theme.TEXT_MUTED))
         painter.drawEllipse(knob)
 
 
@@ -563,7 +566,7 @@ class SegmentedControl(QWidget):
         super().__init__(parent)
         self.setObjectName("Segmented")
         self.setStyleSheet(
-            f"QWidget#Segmented {{ background: {theme.BG_ELEVATED};"
+            f"QWidget#Segmented {{ background: {theme.BG};"
             f"border: 1px solid {theme.BORDER}; border-radius: 10px; }}"
         )
         layout = QHBoxLayout(self)
@@ -705,11 +708,11 @@ class GraphicButton(QAbstractButton):
         parent: QWidget | None = None,
         *,
         size: int = 24,
-        color: str = theme.TEXT_MUTED,
+        color: str | None = None,
     ):
         super().__init__(parent)
         self._icon_name = icon_name
-        self._color = color
+        self._color = color or theme.TEXT_MUTED
         self.setFixedSize(size, size)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip(tooltip)
@@ -718,8 +721,10 @@ class GraphicButton(QAbstractButton):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         if self.underMouse():
+            overlay = QColor(theme.TEXT)
+            overlay.setAlpha(theme.CONTROL_OVERLAY_ALPHA)
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor(255, 255, 255, 18))
+            painter.setBrush(overlay)
             painter.drawRoundedRect(self.rect(), 6, 6)
         icon = svg_like_icon(self._icon_name, self._color, 14)
         icon.paint(painter, self.rect().adjusted(5, 5, -5, -5))

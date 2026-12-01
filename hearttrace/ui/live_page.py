@@ -40,17 +40,23 @@ from .widgets import (
     primary_button,
 )
 
-_STATE_COLORS = {
-    ConnectionState.CONNECTED.value: theme.MINT,
-    ConnectionState.DEMO.value: theme.AMBER,
-    ConnectionState.CONNECTING.value: theme.AMBER,
-    ConnectionState.RECONNECTING.value: theme.AMBER,
-    ConnectionState.SCANNING.value: theme.BLUE,
-    ConnectionState.IDLE.value: theme.TEXT_MUTED,
-    ConnectionState.DISCONNECTED.value: theme.TEXT_MUTED,
-}
-
 _WEEKDAYS = "一二三四五六日"
+
+
+def _state_color(state: ConnectionState) -> str:
+    """连接状态色必须动态读取主题，不能在建模块时固化。"""
+
+    if state is ConnectionState.CONNECTED:
+        return theme.MINT
+    if state in (
+        ConnectionState.DEMO,
+        ConnectionState.CONNECTING,
+        ConnectionState.RECONNECTING,
+    ):
+        return theme.AMBER
+    if state is ConnectionState.SCANNING:
+        return theme.BLUE
+    return theme.TEXT_MUTED
 
 
 def _clear_layout(layout) -> None:
@@ -102,7 +108,7 @@ class _RecentSessionButton(QFrame):
             "QFrame#RecentRow { background: transparent; border: 1px solid transparent;"
             " border-radius: 8px; }"
             f"QFrame#RecentRow:hover {{ background: {theme.SURFACE_ALT}; }}"
-            "QFrame#RecentRow:focus { border: 1px solid #3C4C5D; }"
+            f"QFrame#RecentRow:focus {{ border: 1px solid {theme.BUTTON_HOVER_BORDER}; }}"
         )
         self.setFixedHeight(46)
         layout = QHBoxLayout(self)
@@ -184,7 +190,7 @@ class LivePage(QWidget):
         self.controller = controller
         self.settings = settings
         self._last_bpm: int | None = None
-        self._session_values: list[int] = []
+        self._session_sample_count = 0
         self._session_started_at: datetime | None = None
         self._current_zone_color = theme.TEXT_MUTED
         self._build_ui()
@@ -204,6 +210,11 @@ class LivePage(QWidget):
         self._refresh_recent_sessions()
         self._apply_state(self.controller.state.value, self.controller.detail)
         self._refresh_chart()
+        # 主题重建后页面是全新控件：从当前活动会话恢复统计。
+        active = self.controller.active_session
+        if active is not None:
+            self._session_started_at = active.started_at
+            self._refresh_active_metrics()
 
     # ------------------------------------------------------------------
     # UI
@@ -508,14 +519,14 @@ class LivePage(QWidget):
 
     def _on_reading(self, sample: HeartSample) -> None:
         self._last_bpm = sample.bpm
-        self._session_values.append(sample.bpm)
         zone = zone_for_bpm(sample.bpm, self.settings.max_heart_rate)
-        self._current_zone_color = zone.color
+        zone_color = theme.zone_color(zone.key)
+        self._current_zone_color = zone_color
         self.bpm_value.setText(str(sample.bpm))
-        self.bpm_value.setStyleSheet(f"color: {theme.TEXT};")
-        self.orb.set_bpm(sample.bpm, zone.color)
+        self.bpm_value.setStyleSheet(f"color: {theme.TEXT}; font-size: 76px; font-weight: 700;")
+        self.orb.set_bpm(sample.bpm, zone_color)
         self.zone_badge.setText(zone.name)
-        self.zone_badge.set_tone(zone.color, _tint(zone.color))
+        self.zone_badge.set_tone(zone_color, _tint(zone_color))
         self.source_badge.setText("演示数据" if sample.source == "demo" else "蓝牙实时")
         source_color = theme.AMBER if sample.source == "demo" else theme.MINT
         self.source_badge.set_tone(source_color, _tint(source_color))
@@ -524,7 +535,7 @@ class LivePage(QWidget):
             self.beat_hint.setStyleSheet(f"color: {theme.AMBER};")
         else:
             self.beat_hint.setText(
-                f"实时接收 · {len(self._session_values)} 个样本 · "
+                f"实时接收 · {max(self._session_sample_count, 1)} 个样本 · "
                 f"{sample.timestamp.strftime('%H:%M:%S')}"
             )
             self.beat_hint.setStyleSheet(f"color: {theme.TEXT_MUTED};")
@@ -540,7 +551,7 @@ class LivePage(QWidget):
             state = ConnectionState(state_value)
         except ValueError:
             state = ConnectionState.IDLE
-        color = _STATE_COLORS.get(state.value, theme.TEXT_MUTED)
+        color = _state_color(state)
         labels = {
             ConnectionState.IDLE: "未连接",
             ConnectionState.SCANNING: "扫描中",
@@ -581,7 +592,7 @@ class LivePage(QWidget):
             )
             self._reset_live_number("等待连接")
         if state in (ConnectionState.IDLE, ConnectionState.DISCONNECTED):
-            self._session_values.clear()
+            self._session_sample_count = 0
             self._session_started_at = None
             self._reset_session_metrics()
             self._refresh_chart()
@@ -590,7 +601,7 @@ class LivePage(QWidget):
         self._last_bpm = None
         self._current_zone_color = theme.TEXT_MUTED
         self.bpm_value.setText("—")
-        self.bpm_value.setStyleSheet(f"color: {theme.TEXT_DIM};")
+        self.bpm_value.setStyleSheet(f"color: {theme.TEXT_DIM}; font-size: 48px; font-weight: 500;")
         self.orb.set_bpm(None)
         self.zone_badge.setText("未开始")
         self.zone_badge.set_tone(theme.TEXT_MUTED, theme.SURFACE_SOFT)
@@ -606,7 +617,7 @@ class LivePage(QWidget):
         self.metric_samples.set_value("0")
 
     def _on_session_started(self, session: SessionRecord) -> None:
-        self._session_values = []
+        self._session_sample_count = 0
         self._session_started_at = session.started_at
         self._reset_session_metrics()
         self._refresh_chart()
@@ -616,7 +627,7 @@ class LivePage(QWidget):
         self._refresh_today_summary()
         self._refresh_recent_sessions()
         self._refresh_chart()
-        self._session_values.clear()
+        self._session_sample_count = 0
         self._session_started_at = None
         self._reset_session_metrics()
 
@@ -628,15 +639,34 @@ class LivePage(QWidget):
     # 统计刷新
     # ------------------------------------------------------------------
     def _refresh_active_metrics(self) -> None:
-        if not self._session_values:
+        """从数据库读取当前会话统计。
+
+        这样主题切换重建页面后，平均值/峰值不会从零开始；1 秒一次的轻量
+        aggregate 查询也比在 UI 中维护一份可能与数据库不一致的数组更可靠。
+        """
+
+        session = self.controller.active_session
+        if session is None:
             if self._session_started_at:
                 elapsed = int((now_local() - self._session_started_at).total_seconds())
                 self.metric_duration.set_value(_format_clock_duration(elapsed))
             return
-        values = self._session_values
-        self.metric_avg.set_value(f"{sum(values) / len(values):.0f}")
-        self.metric_peak.set_value(str(max(values)))
-        self.metric_samples.set_value(str(len(values)))
+        if self._session_started_at is None:
+            self._session_started_at = session.started_at
+        recorded = None
+        try:
+            recorded = self.controller.database.get_session(session.id)
+        except Exception:  # noqa: BLE001 - 统计失败不应影响实时显示
+            pass
+        if recorded is not None and recorded.sample_count:
+            self._session_sample_count = recorded.sample_count
+            self.metric_avg.set_value(
+                f"{recorded.avg_bpm:.0f}" if recorded.avg_bpm is not None else "--"
+            )
+            self.metric_peak.set_value(
+                str(recorded.max_bpm) if recorded.max_bpm is not None else "--"
+            )
+            self.metric_samples.set_value(str(recorded.sample_count))
         if self._session_started_at:
             elapsed = int((now_local() - self._session_started_at).total_seconds())
             self.metric_duration.set_value(_format_clock_duration(elapsed))
@@ -722,9 +752,10 @@ class LivePage(QWidget):
             )
         if self._last_bpm:
             zone = zone_for_bpm(self._last_bpm, settings.max_heart_rate)
+            zone_color = theme.zone_color(zone.key)
             self.zone_badge.setText(zone.name)
-            self.zone_badge.set_tone(zone.color, _tint(zone.color))
-            self.orb.set_bpm(self._last_bpm, zone.color)
+            self.zone_badge.set_tone(zone_color, _tint(zone_color))
+            self.orb.set_bpm(self._last_bpm, zone_color)
         self._refresh_chart()
 
 

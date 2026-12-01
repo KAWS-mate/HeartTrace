@@ -16,6 +16,7 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 VALID_CHART_WINDOWS = (30, 60, 120, 240)
+VALID_THEME_MODES = ("system", "light", "dark")
 
 
 def _as_bool(value: Any, fallback: bool) -> bool:
@@ -48,6 +49,8 @@ class AppSettings:
     floating_auto_show: bool = True
     floating_always_on_top: bool = True
     close_to_tray: bool = True
+    # system = 跟随 Windows 应用主题；也可固定为 light / dark。
+    theme_mode: str = "system"
     floating_position: list[int] | None = None
     # 是否已经提示过“关闭到托盘”，避免每次启动打扰。
     tray_hint_shown: bool = False
@@ -80,6 +83,7 @@ class AppSettings:
             floating_auto_show=_as_bool(self.floating_auto_show, True),
             floating_always_on_top=_as_bool(self.floating_always_on_top, True),
             close_to_tray=_as_bool(self.close_to_tray, True),
+            theme_mode=(self.theme_mode if self.theme_mode in VALID_THEME_MODES else "system"),
             floating_position=position,
             tray_hint_shown=_as_bool(self.tray_hint_shown, False),
         )

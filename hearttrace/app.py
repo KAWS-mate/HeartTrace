@@ -157,12 +157,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     app = QApplication(sys.argv if argv is None else [sys.argv[0], *argv])
     app.setApplicationName(APP_NAME)
-    app.setApplicationDisplayName(f"{APP_NAME} · 心率广播工作站")
+    # 不要设置 applicationDisplayName：Windows 会把它追加到 windowTitle 后面，
+    # 导致标题显示成“心迹 · 心率广播工作站 v1.1.0 · 心迹 · 心率广播工作站”。
     app.setOrganizationName("HeartTrace Studio")
     app.setApplicationVersion(__version__)
     app.setWindowIcon(app_icon())
     app.setQuitOnLastWindowClosed(False)
-    theme.apply_theme(app)
     _install_exception_hook(app, paths.log_file)
 
     database: Database | None = None
@@ -172,6 +172,8 @@ def main(argv: list[str] | None = None) -> int:
         config = ConfigStore.load(paths.config)
         if config.load_warning:
             logger.warning(config.load_warning)
+        resolved_theme = theme.apply_theme(app, config.settings.theme_mode)
+        logger.info("主题: %s（当前 %s）", config.settings.theme_mode, resolved_theme)
         database = Database(paths.database)
         repaired = database.finalize_orphan_sessions()
         if repaired:
