@@ -66,14 +66,19 @@
 
 - [x] `scripts\build.ps1` 成功生成 `dist\HeartTrace\HeartTrace.exe`
 - [x] 生成 `release\HeartTrace-vX.Y.Z-win64.zip`
+- [x] 生成 `release\HeartTrace-Setup-vX.Y.Z-win64.exe`（Inno Setup 6，简体中文）
+- [x] 安装包 `/VERYSILENT` 安装、启动、卸载全流程通过；卸载后用户数据目录保留
+- [x] `SHA256SUMS.txt` 同时记录便携 ZIP 与安装 EXE
 - [x] 打包版演示模式启动、会话记录、WM_CLOSE 退出与数据库收尾通过
 - [x] 打包版通过 UI 自动化点击「扫描并连接」，winrt/bleak 后端加载并发起扫描；
       本机适配器不可用，错误路径正常（**不等于**真实设备连接成功）
 - [ ] 干净 Windows 虚拟机（未安装 Python）解压运行成功
+- [ ] 在干净用户配置下通过安装包安装、创建快捷方式、卸载
 - [ ] 打包版真实 BLE 心率设备连接验证通过
 - [ ] 打包版主题切换、扫描分组与透明浮窗检查通过
 - [ ] 图标、exe 文件属性/版本资源正确
 - [ ] 杀毒软件扫描无误报（或已说明签名状态）
+- [ ] 安装包当前未签名，已在发布说明中提示 SmartScreen 风险
 - [ ] ZIP 解压后目录结构完整：exe、docs、README、LICENSE、VERSION
 
 ## 6. 文档
@@ -87,8 +92,10 @@
 ## 7. 发布产物
 
 - [ ] 发布 ZIP 名称与版本一致
+- [ ] 发布安装包名称、文件版本、产品版本与 `VERSION` 一致
 - [ ] 在发布说明中写明：Windows 版本、Python/依赖版本、BLE 支持范围、
       已知问题、真实设备测试结论
 - [ ] 保存一份归档格式样例与校验说明
 - [ ] 记录 SHA-256（如对外分发）：
       `Get-FileHash release\HeartTrace-vX.Y.Z-win64.zip -Algorithm SHA256`
+      `Get-FileHash release\HeartTrace-Setup-vX.Y.Z-win64.exe -Algorithm SHA256`

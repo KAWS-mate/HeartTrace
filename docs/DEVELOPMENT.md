@@ -155,14 +155,36 @@ python -m venv .venv
 
 ## 8. 打包
 
+安装包构建需要 Inno Setup 6.7+。在开发机上安装一次：
+
+```powershell
+winget install --id JRSoftware.InnoSetup -e --scope user
+```
+
+完整发布构建（测试 + 便携版 + ZIP + EXE 安装包）：
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 ```
 
 - 生成 `dist\HeartTrace\HeartTrace.exe`（one-dir，启动快，便于排查）；
 - 生成 `release\HeartTrace-v<版本>-win64.zip`；
+- 生成 `release\HeartTrace-Setup-v<版本>-win64.exe`；
+- `release\SHA256SUMS.txt` 同时记录 ZIP 和安装包的 SHA-256；
 - 构建前会运行测试；
-- 配置在 `packaging/hearttrace.spec`，版本资源在 `packaging/version_info.txt`。
+- 配置在 `packaging/hearttrace.spec`，版本资源在 `packaging/version_info.txt`；
+- 安装器在 `packaging/hearttrace.iss`，中文向导文本在
+  `packaging/ChineseSimplified.isl`，安装前说明在 `packaging/before-install.txt`。
+
+如只想重新生成安装包（已有 `dist`），运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\build_installer.ps1
+```
+
+安装器采用当前用户安装（`PrivilegesRequired=lowest`），不写 Program Files，
+卸载不删除 `%LOCALAPPDATA%\HeartTrace`。如果只想跳过安装包生成，可使用
+`build.ps1 -SkipInstaller`。
 
 打包后至少做一次冒烟：
 
@@ -176,9 +198,10 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 
 1. 更新 `VERSION`、`packaging/version_info.txt`、`CHANGELOG.md`；
 2. 更新截图（如 UI 有改动）；
-3. 运行测试、Ruff、打包；
+3. 运行测试、Ruff、打包（同时生成 ZIP 与 EXE 安装包）；
 4. 在真实手表 + 干净 Windows 用户配置下做连接/断线/重连/浮窗/归档验证；
-5. 创建 `release\HeartTrace-vX.Y.Z-win64.zip`；
+5. 确认 `release\HeartTrace-vX.Y.Z-win64.zip`、
+   `release\HeartTrace-Setup-vX.Y.Z-win64.exe` 和 `SHA256SUMS.txt` 同时存在；
 6. 记录变更到 `docs/history/DEVELOPMENT_LOG.md`；
 7. 如使用 Git，打 tag：`git tag -a v1.2.0 -m "HeartTrace v1.2.0"`。
 

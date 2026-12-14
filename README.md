@@ -70,7 +70,7 @@ CSV 导出与带完整性校验的完整归档。界面支持深色 / 浅色 / �
 | --- | --- |
 | 操作系统 | Windows 10 / 11（64 位）；开发与验证环境为 Windows 11 |
 | 蓝牙 | 支持 Bluetooth LE 4.0+ 的适配器，Windows 蓝牙已开启 |
-| 运行方式 | 便携版（`dist/HeartTrace/HeartTrace.exe`）或 Python 源码；窗口最小 1180×640，推荐 1366×768 以上 |
+| 运行方式 | EXE 安装版、便携版或 Python 源码；窗口最小 1180×640，推荐 1366×768 以上 |
 | 源码环境 | Python 3.10+，推荐 3.12 x64 |
 | 手表 | 能广播标准 BLE 心率服务（0x180D）；部分型号需要手动开启“心率广播” |
 
@@ -80,7 +80,17 @@ Apple Watch、Garmin、Polar、COROS、华为、华米等品牌中支持
 
 ## 快速开始
 
-### 方式 A：便携版（推荐给普通使用者）
+### 方式 A：EXE 安装版（推荐给普通使用者）
+
+1. 双击 `release/HeartTrace-Setup-v1.2.0-win64.exe`；
+2. 按简体中文向导完成安装（仅为当前 Windows 用户安装，不需要管理员权限）；
+3. 从开始菜单或桌面快捷方式启动「心迹」；
+4. 安装程序会注册标准的 Windows 卸载入口；卸载不会删除
+   `%LOCALAPPDATA%\HeartTrace` 中的心率记录。
+
+安装目录默认为 `%LOCALAPPDATA%\Programs\HeartTrace`。
+
+### 方式 B：便携版
 
 1. 解压 `release/HeartTrace-v1.2.0-win64.zip`；
 2. 打开 `HeartTrace` 文件夹，双击 **`HeartTrace.exe`**；
@@ -90,7 +100,7 @@ Apple Watch、Garmin、Polar、COROS、华为、华米等品牌中支持
 若使用仓库里的构建产物，也可以直接运行 `dist/HeartTrace/HeartTrace.exe`。
 程序不会在所在文件夹写数据，卸载时删除程序文件夹即可，心率数据仍保留在用户目录。
 
-### 方式 B：源码运行（推荐给继续开发者）
+### 方式 C：源码运行（推荐给继续开发者）
 
 要求已安装 Python 3.12，并在安装时勾选 *Add python.exe to PATH*。
 
@@ -181,7 +191,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -Dev
 # 重新生成文档截图（不会触碰真实数据）
 .\.venv\Scripts\python.exe scripts\capture_screenshots.py
 
-# 构建便携版 + release ZIP
+# 构建便携版 + release ZIP + EXE 安装包（需 Inno Setup 6）
 powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 ```
 

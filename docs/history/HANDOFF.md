@@ -6,7 +6,7 @@
 ## 1. 一句话状态
 
 一个可运行的 Windows 桌面心率接收器已经完成：标准 BLE 心率广播 → 实时界面 →
-桌面浮窗 → SQLite 自动保存 → 分钟图表 → 历史 → 完整归档 → 便携版打包，
+桌面浮窗 → SQLite 自动保存 → 分钟图表 → 历史 → 完整归档 → 便携版/EXE 安装包，
 并新增深/浅/跟随系统主题、设备扫描分组和更透明的玻璃浮窗。
 
 用户实机截图已确认 **Xiaomi Watch S4 A076 能被发现、连接并驱动实时心率浮窗**。
@@ -28,12 +28,15 @@
 # 检查蓝牙环境
 .\.venv\Scripts\python.exe scripts\diagnose_bluetooth.py
 
-# 重新打包
+# 重新打包（便携版 + ZIP + EXE 安装包）
 powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 ```
 
 打包产物：`dist\HeartTrace\HeartTrace.exe`；
-发布包：`release\HeartTrace-v1.2.0-win64.zip`。
+发布包：`release\HeartTrace-v1.2.0-win64.zip` 与
+`release\HeartTrace-Setup-v1.2.0-win64.exe`。
+安装器需要 Inno Setup 6.7+；可用
+`winget install --id JRSoftware.InnoSetup -e --scope user` 安装到开发机。
 
 ## 3. 已完成且自测通过
 
@@ -90,7 +93,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 - 更长的历史分析：日/周趋势、区间占比、HRV（RR 数据已保存）；
 - 暂停/继续会话；
 - 高 DPI 与屏幕阅读器无障碍检查；
-- 自动更新与安装器（当前刻意保持离线、便携）。
+- 自动更新（当前刻意保持离线；安装包不检查更新）。
 
 ## 5. 代码地图与修改入口
 
@@ -108,7 +111,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 | 折线图 | `hearttrace/ui/chart.py` |
 | 浮窗透明度 | `FLOAT_*` palette tokens + `floating.py::paintEvent` |
 | 主窗口/托盘 | `hearttrace/ui/main_window.py` |
-| 打包 | `packaging/hearttrace.spec` + `scripts/build.ps1` |
+| 便携版打包 | `packaging/hearttrace.spec` + `scripts/build.ps1` |
+| EXE 安装包 | `packaging/hearttrace.iss` + `packaging/ChineseSimplified.isl` + `scripts/build_installer.ps1` |
 
 ## 6. 重要约定与坑
 

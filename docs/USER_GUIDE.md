@@ -4,6 +4,17 @@
 
 ## 1. 安装与启动
 
+### 安装版（推荐）
+
+1. 双击 `HeartTrace-Setup-v1.2.0-win64.exe`；
+2. 按向导完成安装。安装是“仅为当前用户”模式，不需要管理员权限；
+3. 从开始菜单「心迹」或桌面快捷方式启动；
+4. 卸载可通过开始菜单中的「卸载心迹」或 Windows「设置 → 应用」完成。
+
+程序默认安装到 `%LOCALAPPDATA%\Programs\HeartTrace`。
+卸载只移除程序文件，不会删除 `%LOCALAPPDATA%\HeartTrace` 中的心率记录、
+配置和日志。
+
 ### 便携版
 
 解压 `HeartTrace-v1.2.0-win64.zip`，双击 `HeartTrace\HeartTrace.exe`。
