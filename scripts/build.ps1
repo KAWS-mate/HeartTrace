@@ -1,9 +1,11 @@
-# Build the portable Windows package and a release ZIP.
+# Build the portable Windows package, release ZIP, and per-user EXE installer.
 # Usage:
 #   .\scripts\build.ps1
 #   .\scripts\build.ps1 -SkipTests
+#   .\scripts\build.ps1 -SkipTests -SkipInstaller
 param(
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    [switch]$SkipInstaller
 )
 
 $ErrorActionPreference = "Stop"
@@ -78,3 +80,17 @@ Write-Host "Portable folder: $PackageDir"
 Write-Host "Release ZIP:     $ZipPath"
 Write-Host "SHA-256:         $Hash"
 Write-Host "Checksum file:   $HashFile"
+
+if (-not $SkipInstaller) {
+    $InstallerScript = Join-Path $PSScriptRoot "build_installer.ps1"
+    if (-not (Test-Path $InstallerScript)) {
+        Write-Error "Installer build script missing: $InstallerScript"
+        exit 1
+    }
+    Write-Host ""
+    & $InstallerScript -Version $Version
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "Installer build failed with exit code $LASTEXITCODE."
+        exit $LASTEXITCODE
+    }
+}
