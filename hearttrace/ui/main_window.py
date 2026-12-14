@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from datetime import date
 
-from PySide6.QtCore import QPoint, QSize, Qt, QTimer, QUrl
+from PySide6.QtCore import QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QCloseEvent, QDesktopServices, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -303,7 +303,8 @@ class MainWindow(QMainWindow):
         self.float_window.hide_requested.connect(self._on_float_hidden_by_user)
         self.float_window.show_main_requested.connect(self._restore_from_float)
         self.float_window.quit_requested.connect(self.quit_application)
-        self.float_window.position_changed.connect(self._save_float_position)
+        self.float_window.position_changed.connect(self._save_float_geometry)
+        self.float_window.size_changed.connect(self._save_float_geometry)
         self._update_float_button()
 
     def _create_tray(self) -> None:
@@ -522,12 +523,19 @@ class MainWindow(QMainWindow):
         self._float_user_hidden = True
         self._update_float_button()
 
-    def _save_float_position(self, point: QPoint) -> None:
-        self.config.settings.floating_position = [int(point.x()), int(point.y())]
+    def _save_float_geometry(self, *_args: object) -> None:
+        self.config.settings.floating_position = [
+            int(self.float_window.pos().x()),
+            int(self.float_window.pos().y()),
+        ]
+        self.config.settings.floating_size = [
+            int(self.float_window.width()),
+            int(self.float_window.height()),
+        ]
         try:
             self.config.save()
         except OSError:
-            logger.warning("无法保存浮窗位置")
+            logger.warning("无法保存浮窗位置或大小")
 
     def _update_float_button(self) -> None:
         visible = self.float_window.isVisible() if hasattr(self, "float_window") else False
@@ -590,7 +598,7 @@ class MainWindow(QMainWindow):
         if self._quitting:
             return
         self._quitting = True
-        self._save_float_position(self.float_window.pos())
+        self._save_float_geometry()
         self.float_window.hide()
         self.float_window.close()
         if self.tray is not None:
