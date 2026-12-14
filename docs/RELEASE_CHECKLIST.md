@@ -67,8 +67,9 @@
 - [x] `scripts\build.ps1` 成功生成 `dist\HeartTrace\HeartTrace.exe`
 - [x] 生成 `release\HeartTrace-vX.Y.Z-win64.zip`
 - [x] 生成 `release\HeartTrace-Setup-vX.Y.Z-win64.exe`（Inno Setup 6，简体中文）
+- [x] 生成 `release\HeartTrace-vX.Y.Z-source.zip`（源码、文档、测试、构建脚本）
 - [x] 安装包 `/VERYSILENT` 安装、启动、卸载全流程通过；卸载后用户数据目录保留
-- [x] `SHA256SUMS.txt` 同时记录便携 ZIP 与安装 EXE
+- [x] `SHA256SUMS.txt` 同时记录便携 ZIP、安装 EXE 与源码归档
 - [x] 打包版演示模式启动、会话记录、WM_CLOSE 退出与数据库收尾通过
 - [x] 打包版通过 UI 自动化点击「扫描并连接」，winrt/bleak 后端加载并发起扫描；
       本机适配器不可用，错误路径正常（**不等于**真实设备连接成功）
@@ -84,6 +85,7 @@
 ## 6. 文档
 
 - [ ] README 截图与实际界面一致
+- [ ] 根目录 `交接手册.md` 与详细 HANDOFF 的版本/路径一致
 - [ ] 用户指南路径/按钮名称与当前版本一致
 - [ ] BLE 文档准确反映新固件/新设备兼容情况
 - [ ] 交接说明的已知问题与待办更新
@@ -93,9 +95,11 @@
 
 - [ ] 发布 ZIP 名称与版本一致
 - [ ] 发布安装包名称、文件版本、产品版本与 `VERSION` 一致
+- [ ] 源码归档包含 `交接手册.md`、docs、tests、packaging 与 scripts
 - [ ] 在发布说明中写明：Windows 版本、Python/依赖版本、BLE 支持范围、
       已知问题、真实设备测试结论
 - [ ] 保存一份归档格式样例与校验说明
 - [ ] 记录 SHA-256（如对外分发）：
       `Get-FileHash release\HeartTrace-vX.Y.Z-win64.zip -Algorithm SHA256`
       `Get-FileHash release\HeartTrace-Setup-vX.Y.Z-win64.exe -Algorithm SHA256`
+      `Get-FileHash release\HeartTrace-vX.Y.Z-source.zip -Algorithm SHA256`

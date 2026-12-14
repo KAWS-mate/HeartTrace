@@ -24,6 +24,8 @@
 - 安装后创建开始菜单快捷方式、可选桌面快捷方式、数据目录入口和标准卸载项；
   卸载不删除 `%LOCALAPPDATA%\HeartTrace` 中的历史数据。
 - 发布构建会同时生成便携 ZIP 与安装 EXE，`SHA256SUMS.txt` 记录两者校验值。
+- 增加根目录 `交接手册.md` 与 `scripts/package_source.ps1`；可生成不含
+  `.venv`/构建产物的源码归档 `HeartTrace-v1.2.0-source.zip`，并纳入统一校验。
 
 ## [1.1.2] - 2026-12-01
 

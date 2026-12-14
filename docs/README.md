@@ -2,6 +2,7 @@
 
 | 文档 | 读者 | 说明 |
 | --- | --- | --- |
+| [交接手册](../交接手册.md) | 接手者/交付者 | **入口**：交付物、构建、归档、数据位置、已知限制 |
 | [USER_GUIDE.md](USER_GUIDE.md) | 使用者 | 安装、手表设置、浮窗、历史、归档、恢复、FAQ |
 | [BLE_PROTOCOL.md](BLE_PROTOCOL.md) | 使用者/开发者 | 0x180D/0x2A37 协议、flags 示例、排错 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 开发者 | 分层、线程模型、双主题、扫描分组、schema、扩展点 |

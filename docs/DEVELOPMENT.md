@@ -182,6 +182,15 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 powershell -ExecutionPolicy Bypass -File .\scripts\build_installer.ps1
 ```
 
+提交完成后生成源码/文档归档并刷新校验文件：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\package_source.ps1
+```
+
+该脚本使用 `git archive HEAD`，只归档 Git 跟踪的源码与文档，不包含 `.venv`、
+`dist`、`build`、`release` 或用户数据。若工作区有未提交修改会给出警告。
+
 安装器采用当前用户安装（`PrivilegesRequired=lowest`），不写 Program Files，
 卸载不删除 `%LOCALAPPDATA%\HeartTrace`。如果只想跳过安装包生成，可使用
 `build.ps1 -SkipInstaller`。
@@ -201,7 +210,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build_installer.ps1
 3. 运行测试、Ruff、打包（同时生成 ZIP 与 EXE 安装包）；
 4. 在真实手表 + 干净 Windows 用户配置下做连接/断线/重连/浮窗/归档验证；
 5. 确认 `release\HeartTrace-vX.Y.Z-win64.zip`、
-   `release\HeartTrace-Setup-vX.Y.Z-win64.exe` 和 `SHA256SUMS.txt` 同时存在；
+   `release\HeartTrace-Setup-vX.Y.Z-win64.exe`、
+   `release\HeartTrace-vX.Y.Z-source.zip` 和 `SHA256SUMS.txt` 同时存在；
 6. 记录变更到 `docs/history/DEVELOPMENT_LOG.md`；
 7. 如使用 Git，打 tag：`git tag -a v1.2.0 -m "HeartTrace v1.2.0"`。
 

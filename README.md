@@ -6,6 +6,9 @@
 以秒级频率记录，按分钟聚合展示折线图，并提供桌面实时浮窗、历史检索、
 CSV 导出与带完整性校验的完整归档。界面支持深色 / 浅色 / 跟随 Windows 主题。
 
+接手开发或交付项目时，先读 [交接手册.md](交接手册.md) 与
+[详细交接说明](docs/history/HANDOFF.md)。
+
 <p align="center">
   <img src="assets/screenshots/01-live.png" alt="心迹实时监测界面（深色）" width="100%">
 </p>

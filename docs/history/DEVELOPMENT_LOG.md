@@ -13,6 +13,8 @@
 - 新增 Inno Setup 6 EXE 安装器：简体中文向导、当前用户安装、开始菜单/桌面
   快捷方式、标准卸载项；卸载保留 `%LOCALAPPDATA%\HeartTrace` 用户数据。
 - `build.ps1` 默认同时构建便携 ZIP 与 `HeartTrace-Setup-v1.2.0-win64.exe`。
+- 新增根目录 `交接手册.md`、详细交接入口和 `scripts/package_source.ps1`；
+  源码归档使用 `git archive HEAD`，统一写入 ZIP、安装包和源码包三个校验值。
 
 ## 2026-12-01 · v1.1.2
 

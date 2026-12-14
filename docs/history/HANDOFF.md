@@ -35,6 +35,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 打包产物：`dist\HeartTrace\HeartTrace.exe`；
 发布包：`release\HeartTrace-v1.2.0-win64.zip` 与
 `release\HeartTrace-Setup-v1.2.0-win64.exe`。
+源码/文档归档：`release\HeartTrace-v1.2.0-source.zip`（提交后运行
+`.\scripts\package_source.ps1` 生成）。
 安装器需要 Inno Setup 6.7+；可用
 `winget install --id JRSoftware.InnoSetup -e --scope user` 安装到开发机。
 
@@ -57,6 +59,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 - [x] 54 项自动化测试、Ruff 检查、双主题 UI 截图脚本、诊断脚本
 - [x] 最大心率设置改为清晰的自定义「− / +」数字步进器
 - [x] 浮窗可拖动缩放（210×112～560×300），内容等比缩放，尺寸持久化并可恢复默认
+- [x] Inno Setup 简体中文 EXE 安装包：当前用户安装、开始菜单/桌面快捷方式、
+  标准卸载项；卸载保留 `%LOCALAPPDATA%\HeartTrace` 用户数据
 - [x] PyInstaller 便携版构建，并通过 UI 自动化实际触发扫描，确认 winrt/bleak
   打包依赖可加载（本机蓝牙适配器不可用，扫描返回预期错误）
 - [x] 用户实机截图确认 Xiaomi Watch S4 A076 的发现与蓝牙实时心率浮窗
@@ -80,11 +84,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 
 ### P1：打包环境验证
 
-- 在一个**没有安装 Python** 的干净 Windows 10/11 虚拟机运行便携版，
-  确认 winrt/bleak 原生依赖齐全；
+- 在一个**没有安装 Python** 的干净 Windows 10/11 虚拟机分别运行便携版和
+  EXE 安装版，确认 winrt/bleak 原生依赖齐全、快捷方式和卸载正常；
 - 用真实手表跑一次打包版（源码能连不代表打包版能连）；
 - 检查深/浅主题在 125%/150% 缩放和双屏下的浮窗位置、原生标题栏颜色；
-- 若杀毒软件误报 PyInstaller 产物，可考虑代码签名或改用安装器。
+- 若杀毒软件误报 PyInstaller/Inno Setup 产物，需考虑代码签名；安装版已经提供。
 
 ### P2：产品增强（非阻塞）
 
@@ -113,6 +117,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1
 | 主窗口/托盘 | `hearttrace/ui/main_window.py` |
 | 便携版打包 | `packaging/hearttrace.spec` + `scripts/build.ps1` |
 | EXE 安装包 | `packaging/hearttrace.iss` + `packaging/ChineseSimplified.isl` + `scripts/build_installer.ps1` |
+| 源码归档 | `scripts/package_source.ps1`（`git archive HEAD`） |
 
 ## 6. 重要约定与坑
 
