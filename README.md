@@ -30,7 +30,8 @@ CSV 导出与带完整性校验的完整归档。界面支持深色 / 浅色 / �
 - **实时大屏**：当前 BPM、心率区间、本次平均/峰值/样本数、连接状态。
 - **每分钟折线图**：实时显示本次监测最近 60 分钟（可设）的分钟均值，
   浅色带表示每分钟最低~最高范围；悬停可查看该分钟详情。
-- **桌面浮窗**：无边框、可拖动、可置顶、跟随心率跳动的实时浮窗；关闭浮窗不会中断记录。
+- **桌面浮窗**：无边框、可拖动、可自由调整大小、可置顶的实时浮窗；内容随窗口
+  等比缩放，大小自动记忆，右键可恢复默认尺寸；关闭浮窗不会中断记录。
 - **自动保存**：所有秒级样本自动写入本机 SQLite，无需手动保存。
 - **历史记录**：按今天 / 近 7 天 / 近 30 天 / 全部筛选，查看完整会话曲线与统计，导出单次 CSV。
 - **双主题**：跟随 Windows 应用主题，或手动固定浅色 / 深色；右上角日/月按钮
@@ -50,6 +51,10 @@ CSV 导出与带完整性校验的完整归档。界面支持深色 / 浅色 / �
 的透明度细节：
 
 <img src="assets/screenshots/10-floating-detail.png" alt="透明灰色浮窗" width="100%">
+
+浮窗也可以直接拖动四边或四角放大，BPM、心形和文字会一起等比缩放：
+
+<img src="assets/screenshots/12-floating-large.png" alt="放大后的浮窗" width="100%">
 
 历史记录页：
 
@@ -77,7 +82,7 @@ Apple Watch、Garmin、Polar、COROS、华为、华米等品牌中支持
 
 ### 方式 A：便携版（推荐给普通使用者）
 
-1. 解压 `release/HeartTrace-v1.1.2-win64.zip`；
+1. 解压 `release/HeartTrace-v1.2.0-win64.zip`；
 2. 打开 `HeartTrace` 文件夹，双击 **`HeartTrace.exe`**；
 3. 首次打开若没有手表，可选择「试用演示」先体验；
 4. 正式使用：打开手表的“心率广播”，点击首屏 **「扫描并连接」**。
@@ -166,7 +171,7 @@ hearttrace-archive-YYYYMMDD-HHMMSS.zip
 # 安装开发依赖
 powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -Dev
 
-# 自动化测试（53 项，不需要真实蓝牙）
+# 自动化测试（54 项，不需要真实蓝牙）
 .\.venv\Scripts\python.exe -m pytest -q
 
 # 代码检查与格式

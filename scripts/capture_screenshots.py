@@ -14,6 +14,7 @@
 - 05-floating.png（深色玻璃浮窗叠加在主界面截图上）
 - 09-floating-light.png
 - 10/11-floating*-detail.png（浮窗透明度细节裁切）
+- 12-floating-large.png（放大后的浮窗，内容同步缩放）
 """
 
 from __future__ import annotations
@@ -306,8 +307,20 @@ def main() -> int:
             OUTPUT_DIR / "09-floating-light.png",
             OUTPUT_DIR / "11-floating-light-detail.png",
         )
+        window.float_window.resize(380, 210)
+        QTimer.singleShot(300, save_large_float)
+
+    def save_large_float() -> None:
+        raw_large = OUTPUT_DIR / "_float-raw-large.png"
+        window.float_window.grab().save(str(raw_large))
+        compose_float(
+            OUTPUT_DIR / "01-live.png",
+            raw_large,
+            OUTPUT_DIR / "12-floating-large.png",
+        )
         for leftover in (raw_float_light, raw_float_dark):
             leftover.unlink(missing_ok=True)
+        raw_large.unlink(missing_ok=True)
         finish()
 
     def finish() -> None:

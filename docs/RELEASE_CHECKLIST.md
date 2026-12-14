@@ -1,6 +1,6 @@
 # 发布检查清单
 
-每次发布前逐项勾选；当前版本 1.1.2 已完成 [x] 的自动化/演示验证项，
+每次发布前逐项勾选；当前版本 1.2.0 已完成 [x] 的自动化/演示验证项，
 真实手表断线重连、多品牌与干净虚拟机项仍需在具备条件时复核。
 
 ## 1. 版本与仓库
@@ -14,7 +14,7 @@
 
 ## 2. 质量门禁
 
-- [x] `.\.venv\Scripts\python.exe -m pytest -q` 全绿（当前 53 项）
+- [x] `.\.venv\Scripts\python.exe -m pytest -q` 全绿（当前 54 项）
 - [x] `.\.venv\Scripts\ruff.exe check hearttrace tests scripts main.py` 通过
 - [x] `.\.venv\Scripts\ruff.exe format --check hearttrace tests scripts main.py` 通过
 - [x] `python -m compileall hearttrace main.py` 无语法错误
@@ -37,6 +37,7 @@
 - [x] 最大心率步进器的「− / +」按钮在深浅主题下均清晰可见，边界按钮正确禁用
 - [x] 扫描页心率设备置顶、其它蓝牙设备默认收起且可展开
 - [x] 浮窗双主题透明样式、拖动、双击打开主界面、关闭不中断记录
+- [x] 浮窗四边/四角缩放、内容随尺寸缩放、重启恢复尺寸、右键恢复默认大小
 
 ### 真实蓝牙（P0，发布前必须）
 
