@@ -817,9 +817,12 @@ class GraphicButton(QAbstractButton):
             overlay.setAlpha(theme.CONTROL_OVERLAY_ALPHA)
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(overlay)
-            painter.drawRoundedRect(self.rect(), 6, 6)
-        icon = svg_like_icon(self._icon_name, self._color, 14)
-        icon.paint(painter, self.rect().adjusted(5, 5, -5, -5))
+            radius = max(5, round(min(self.width(), self.height()) * 0.28))
+            painter.drawRoundedRect(self.rect(), radius, radius)
+        padding = max(3, round(min(self.width(), self.height()) * 0.22))
+        icon_size = max(10, min(self.width(), self.height()) - 2 * padding)
+        icon = svg_like_icon(self._icon_name, self._color, icon_size)
+        icon.paint(painter, self.rect().adjusted(padding, padding, -padding, -padding))
 
 
 def window_center(parent: QWidget, dialog: QWidget) -> QPoint:
