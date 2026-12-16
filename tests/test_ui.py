@@ -90,7 +90,7 @@ def test_device_dialog_groups_and_collapses_other_devices(database, config, qtbo
                 True,
                 ("0000180d-0000-1000-8000-00805f9b34fb",),
             ),
-            DiscoveredDevice("AA:BB:CC:DD:EE:02", "LAPTOP-DEMO-01", -71, False),
+            DiscoveredDevice("AA:BB:CC:DD:EE:03", "LAPTOP-DEMO-01", -71, False),
             DiscoveredDevice("AA:BB:CC:DD:EE:04", "Demo Sensor", -75, False),
         ]
     )
